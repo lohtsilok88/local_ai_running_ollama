@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>Zero-Shot Classifier</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+    <style>
+        /* ============================================================
+           Zero-Shot Classifier — Neon Retro Style
+           Colors: orange, red, cyan, green, brown (NO purple/pink)
+           ============================================================ */
+
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --orange:  #ff6200;
+            --red:     #ff3d00;
+            --cyan:    #00d4cc;
+            --green:   #00c84a;
+            --brown:   #8b5a2b;
+            --dark:    #080808;
+            --card-bg: #050e08;
+            --border:  #183028;
+            --text:    #cce8d8;
+            --muted:   #3d6a50;
+            --input-bg:#030a05;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background: var(--dark);
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--text);
+            min-height: 100vh;
+            padding: 28px 14px 60px;
+        }
+
+        /* Scanline overlay */
+        .scanline {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background: repeating-linear-gradient(
+                    0deg, transparent, transparent 3px,
+                    rgba(0,220,180,.012) 3px, rgba(0,220,180,.012) 4px
+            );
+        }
+
+        .wrap { max-width: 700px; margin: 0 auto; position: relative; z-index: 1; }
+
+        /* ── HEADER ── */
+        .hdr { text-align: center; margin-bottom: 32px; }
+
+        .eyebrow {
+            font-size: .65rem; letter-spacing: .35em; text-transform: uppercase;
+            color: var(--cyan); text-shadow: 0 0 8px #00d4cc99; margin-bottom: 8px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', monospace; font-weight: 900;
+            font-size: clamp(1.5rem, 5vw, 2.4rem);
+            color: var(--orange);
+            text-shadow: 0 0 12px #ff620099, 0 0 40px #ff620033;
+            line-height: 1.05; letter-spacing: .04em;
+        }
+
+        h1 span { color: var(--cyan); text-shadow: 0 0 12px #00d4cc99; }
+
+        .sub { margin-top: 10px; font-size: .72rem; color: var(--muted); letter-spacing: .1em; }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border);
+            border-radius: 3px; padding: 24px 20px; margin-bottom: 16px;
+            position: relative; overflow: hidden;
+        }
+
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4cc80, #ff620080, transparent);
+        }
+
+        /* ── LABELS ── */
+        .lbl {
+            display: block; font-size: .65rem; letter-spacing: .25em;
+            text-transform: uppercase; color: var(--green);
+            margin-bottom: 8px; text-shadow: 0 0 5px #00c84a55;
+        }
+
+        .lbl-count { color: var(--muted); font-size: .6rem; }
+
+        .hint {
+            margin-top: 8px; font-size: .68rem; color: var(--muted); line-height: 1.6;
+        }
+
+        .hint a { color: var(--green); text-decoration: underline; }
+
+        /* ── INPUTS ── */
+        textarea, input[type=text], input[type=password], select {
+            width: 100%; background: var(--input-bg);
+            border: 1px solid #142818; border-radius: 2px;
+            color: #b8dfc8; font-family: 'Share Tech Mono', monospace;
+            font-size: .85rem; padding: 11px 13px; outline: none;
+            transition: border-color .18s, box-shadow .18s;
+            caret-color: var(--cyan);
+        }
+
+        textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+
+        textarea:focus, input:focus, select:focus {
+            border-color: #00d4cc44;
+            box-shadow: 0 0 0 2px #00d4cc15, inset 0 0 10px #00d4cc07;
+        }
+
+        textarea::placeholder, input::placeholder { color: #1e3828; }
+
+        select { appearance: none; cursor: pointer; }
+        select option { background: #050e08; }
+
+        .char-count {
+            margin-top: 6px; font-size: .65rem; color: var(--muted);
+            text-align: right; letter-spacing: .1em;
+        }
+
+        /* ── TAGS ── */
+        .tag-row {
+            display: flex; flex-wrap: wrap; gap: 7px;
+            margin-top: 10px; min-height: 32px;
+        }
+
+        .tag {
+            background: #071408; border: 1px solid #1a3a20;
+            border-radius: 2px; padding: 4px 9px;
+            font-size: .73rem; color: var(--green);
+            display: inline-flex; align-items: center; gap: 6px;
+            animation: tagIn .18s ease;
+        }
+
+        @keyframes tagIn {
+            from { opacity: 0; transform: scale(.85); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        .tag-x {
+            cursor: pointer; color: var(--red); font-size: 1rem;
+            background: none; border: none; padding: 0; line-height: 1;
+            transition: color .1s;
+        }
+        .tag-x:hover { color: var(--orange); text-shadow: 0 0 6px var(--orange); }
+
+        /* ── ADD ROW ── */
+        .add-row { display: flex; gap: 8px; margin-top: 10px; }
+        .add-row input { flex: 1; }
+
+        .btn-add {
+            background: #071408; border: 1px solid var(--green);
+            color: var(--green); font-family: 'Share Tech Mono', monospace;
+            font-size: .78rem; padding: 0 14px; cursor: pointer;
+            border-radius: 2px; white-space: nowrap; transition: all .15s;
+        }
+        .btn-add:hover { background: var(--green); color: #000; box-shadow: 0 0 14px var(--green); }
+
+        /* ── PRESETS ── */
+        .preset-row {
+            display: flex; flex-wrap: wrap; gap: 6px;
+            align-items: center; margin-top: 12px;
+        }
+
+        .preset-lbl { font-size: .62rem; color: var(--muted); letter-spacing: .15em; text-transform: uppercase; }
+
+        .btn-preset {
+            background: #07100c; border: 1px solid #1a3a28;
+            color: var(--muted); font-family: 'Share Tech Mono', monospace;
+            font-size: .68rem; padding: 3px 10px; cursor: pointer;
+            border-radius: 2px; transition: all .15s; letter-spacing: .08em;
+        }
+        .btn-preset:hover {
+            border-color: var(--cyan); color: var(--cyan);
+            box-shadow: 0 0 8px #00d4cc44;
+        }
+
+        /* ── TOGGLE ── */
+        .tog-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+        .tog-lbl { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+        .tog { position: relative; width: 42px; height: 22px; flex-shrink: 0; }
+        .tog input { opacity: 0; width: 0; height: 0; }
+
+        .tog-sl {
+            position: absolute; inset: 0; background: #0a0a0a;
+            border: 1px solid #1a3020; border-radius: 22px;
+            cursor: pointer; transition: background .2s;
+        }
+        .tog-sl::after {
+            content: ''; position: absolute; width: 14px; height: 14px;
+            left: 3px; top: 3px; background: #1e3828; border-radius: 50%;
+            transition: transform .2s, background .2s;
+        }
+        .tog input:checked + .tog-sl { background: #071408; border-color: var(--green); }
+        .tog input:checked + .tog-sl::after {
+            transform: translateX(20px);
+            background: var(--green); box-shadow: 0 0 7px var(--green);
+        }
+
+        /* ── RUN BUTTON ── */
+        .btn-run {
+            width: 100%; padding: 15px;
+            background: transparent; border: 2px solid var(--orange);
+            color: var(--orange); font-family: 'Orbitron', monospace;
+            font-size: .88rem; font-weight: 700;
+            letter-spacing: .2em; text-transform: uppercase;
+            cursor: pointer; border-radius: 2px;
+            transition: all .2s; text-shadow: 0 0 7px #ff620055;
+            margin-top: 4px; position: relative; overflow: hidden;
+        }
+
+        .btn-run::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, transparent, #ff620018, transparent);
+            transform: translateX(-100%); transition: transform .4s;
+        }
+        .btn-run:hover:not(:disabled)::before { transform: translateX(100%); }
+        .btn-run:hover:not(:disabled) {
+            background: var(--orange); color: #000;
+            box-shadow: 0 0 22px var(--orange), 0 0 44px #ff620044;
+            text-shadow: none;
+        }
+        .btn-run:disabled {
+            opacity: .35; cursor: not-allowed;
+            border-color: #333; color: #333; text-shadow: none;
+        }
+
+        /* ── RESULTS ── */
+        #results { display: none; }
+
+        .res-hdr {
+            font-family: 'Orbitron', monospace; font-size: .7rem;
+            letter-spacing: .25em; text-transform: uppercase;
+            color: var(--cyan); text-shadow: 0 0 7px #00d4cc66;
+            margin-bottom: 16px;
+        }
+
+        .res-item { margin-bottom: 14px; }
+
+        .res-meta {
+            display: flex; justify-content: space-between;
+            align-items: baseline; margin-bottom: 5px;
+        }
+
+        .res-name { font-size: .82rem; color: var(--text); }
+
+        .winner-badge {
+            display: inline-block; font-size: .58rem; letter-spacing: .15em;
+            background: #ff620022; border: 1px solid var(--orange);
+            color: var(--orange); padding: 2px 7px; border-radius: 2px;
+            margin-left: 8px; text-transform: uppercase; vertical-align: middle;
+            text-shadow: 0 0 5px #ff620066;
+        }
+
+        .res-score { font-size: .75rem; font-family: 'Orbitron', monospace; }
+
+        .bar-track {
+            height: 8px; background: #040e06;
+            border: 1px solid #142818; border-radius: 1px; overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%; border-radius: 1px; width: 0%;
+            transition: width .85s cubic-bezier(.23,1,.32,1);
+        }
+
+        /* ── REASONING ── */
+        .reasoning {
+            margin-top: 18px; padding: 13px 15px;
+            background: #030a06; border: 1px solid #142818;
+            border-radius: 2px; font-size: .78rem;
+            line-height: 1.75; color: #5a8a6a;
+        }
+
+        .r-lbl {
+            font-size: .62rem; letter-spacing: .2em; text-transform: uppercase;
+            color: var(--green); margin-bottom: 7px;
+            text-shadow: 0 0 4px #00c84a44;
+        }
+
+        /* ── TOKEN INFO ── */
+        .token-info {
+            margin-top: 12px; font-size: .65rem; color: #2a4a35;
+            letter-spacing: .1em; text-align: right;
+        }
+
+        /* ── LOADING ── */
+        .loading { text-align: center; padding: 28px 0; }
+        .ldots {
+            font-family: 'Orbitron', monospace; font-size: .72rem;
+            letter-spacing: .3em; color: var(--cyan);
+            text-shadow: 0 0 8px var(--cyan);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+        /* ── ERROR ── */
+        .err-box {
+            padding: 13px 15px; background: #140400;
+            border: 1px solid var(--red); border-radius: 2px;
+            color: var(--orange); font-size: .8rem; line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .debug {
+            margin-top: 10px; padding: 10px; background: #0a0200;
+            border: 1px solid #331100; border-radius: 2px;
+            font-size: .68rem; color: #664422;
+            white-space: pre-wrap; word-break: break-all;
+        }
+
+        /* ── HISTORY ── */
+        #historySection { display: none; }
+
+        .btn-clear {
+            background: none; border: 1px solid var(--red);
+            color: var(--red); font-family: 'Share Tech Mono', monospace;
+            font-size: .65rem; padding: 3px 10px; cursor: pointer;
+            border-radius: 2px; transition: all .15s; letter-spacing: .1em;
+        }
+        .btn-clear:hover { background: var(--red); color: #000; }
+
+        .history-item {
+            border: 1px solid #142818; border-radius: 2px;
+            padding: 12px 14px; margin-bottom: 10px;
+            background: #030a05; cursor: pointer; transition: border-color .15s;
+        }
+        .history-item:hover { border-color: #00d4cc44; }
+
+        .history-text {
+            font-size: .75rem; color: #5a8a6a;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-bottom: 6px;
+        }
+
+        .history-labels {
+            display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px;
+        }
+
+        .history-label {
+            font-size: .65rem; padding: 2px 7px;
+            border-radius: 2px; border: 1px solid;
+        }
+
+        .history-time {
+            font-size: .6rem; color: #2a4a35; letter-spacing: .1em;
+        }
+
+        /* ── FOOTER ── */
+        .btn-restart {
+            width: 100%; padding: 13px;
+            background: transparent; border: 2px solid var(--cyan);
+            color: var(--cyan); font-family: 'Orbitron', monospace;
+            font-size: .8rem; font-weight: 700;
+            letter-spacing: .2em; text-transform: uppercase;
+            cursor: pointer; border-radius: 2px;
+            transition: all .2s; text-shadow: 0 0 7px #00d4cc55;
+            margin-top: 10px;
+        }
+        .btn-restart:hover {
+            background: var(--cyan); color: #000;
+            box-shadow: 0 0 22px var(--cyan), 0 0 44px #00d4cc44;
+            text-shadow: none;
+        }
+
+        /* ── TABS ── */
+        .tabs {
+            display: flex; gap: 0; margin-bottom: 24px;
+            border-bottom: 2px solid #183028;
+        }
+        .tab-btn {
+            flex: 1; padding: 12px 8px;
+            background: transparent; border: none;
+            font-family: 'Orbitron', monospace; font-size: .72rem;
+            font-weight: 700; letter-spacing: .15em; text-transform: uppercase;
+            color: var(--muted); cursor: pointer;
+            border-bottom: 2px solid transparent; margin-bottom: -2px;
+            transition: all .2s;
+        }
+        .tab-btn:hover { color: var(--cyan); }
+        .tab-btn.active {
+            color: var(--orange); border-bottom-color: var(--orange);
+            text-shadow: 0 0 8px #ff620066;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* ── FILE DROP ZONE ── */
+        .drop-zone {
+            border: 2px dashed #1a3a28; border-radius: 3px;
+            padding: 36px 20px; text-align: center;
+            cursor: pointer; transition: all .2s;
+            background: #030a05; position: relative;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--cyan);
+            box-shadow: 0 0 16px #00d4cc22;
+            background: #041208;
+        }
+        .drop-zone input[type=file] {
+            position: absolute; inset: 0; opacity: 0;
+            cursor: pointer; width: 100%; height: 100%;
+            padding: 0; border: none; background: none;
+        }
+        .drop-icon {
+            font-size: 2.2rem; margin-bottom: 10px; display: block;
+        }
+        .drop-title {
+            font-family: 'Orbitron', monospace; font-size: .78rem;
+            color: var(--cyan); letter-spacing: .15em;
+            text-shadow: 0 0 6px #00d4cc66; margin-bottom: 6px;
+        }
+        .drop-sub { font-size: .68rem; color: var(--muted); line-height: 1.6; }
+        .drop-sub strong { color: var(--green); }
+
+        /* ── FILE PREVIEW ── */
+        .file-preview {
+            display: none; margin-top: 14px;
+            border: 1px solid #1a3a28; border-radius: 3px;
+            overflow: hidden; background: #030a05;
+        }
+        .file-preview img {
+            width: 100%; max-height: 280px;
+            object-fit: contain; display: block;
+            background: #010602;
+        }
+        .file-info {
+            padding: 10px 14px; font-size: .72rem;
+            color: var(--muted); display: flex;
+            justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 6px;
+        }
+        .file-info strong { color: var(--green); }
+        .file-type-badge {
+            font-size: .62rem; padding: 2px 8px;
+            border: 1px solid var(--orange); color: var(--orange);
+            border-radius: 2px; text-transform: uppercase; letter-spacing: .1em;
+        }
+        .btn-remove-file {
+            background: none; border: 1px solid var(--red);
+            color: var(--red); font-family: 'Share Tech Mono', monospace;
+            font-size: .65rem; padding: 3px 8px; cursor: pointer;
+            border-radius: 2px; transition: all .15s;
+        }
+        .btn-remove-file:hover { background: var(--red); color: #000; }
+
+        /* ── PDF TEXT PREVIEW ── */
+        .pdf-text-preview {
+            margin-top: 10px; padding: 12px 14px;
+            background: #020805; border: 1px solid #142818;
+            border-radius: 2px; font-size: .72rem;
+            color: #4a7a5a; line-height: 1.7;
+            max-height: 140px; overflow-y: auto;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .pdf-text-label {
+            font-size: .62rem; letter-spacing: .2em;
+            text-transform: uppercase; color: var(--green);
+            margin-bottom: 6px;
+        }
+
+        .foot {
+            text-align: center; margin-top: 38px;
+            font-size: .62rem; letter-spacing: .15em;
+            color: #1a3020; text-transform: uppercase;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media(max-width: 480px) {
+            .card { padding: 16px 13px; }
+            .add-row { flex-direction: column; }
+            .btn-add { padding: 9px; }
+            .preset-row { gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="wrap">
+
+    <div class="hdr">
+        <div class="eyebrow">// AI Classification Engine //</div>
+        <h1>ZERO<span>-</span>SHOT<br/>CLASSIFIER</h1>
+        <div class="sub">Classify any text into custom labels — no training data needed</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tabText">📝 Text Classifier</button>
+        <button class="tab-btn" id="tabFile">🖼 Image &amp; File Classifier</button>
+    </div>
+
+    <!-- TAB: TEXT -->
+    <div class="tab-panel active" id="panelText">
+
+        <!-- API KEY -->
+        <div class="card">
+            <label class="lbl" for="apiKey">▸ Anthropic API Key</label>
+            <input type="password" id="apiKey" placeholder="sk-ant-xxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false"/>
+            <div class="hint">Your key never leaves your browser. Get one free at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></div>
+        </div>
+
+        <!-- MODEL SELECT -->
+        <div class="card">
+            <label class="lbl" for="modelSelect">▸ Model</label>
+            <select id="modelSelect">
+                <option value="claude-sonnet-4-6">Claude Sonnet 4.6 — Fast &amp; smart</option>
+                <option value="claude-opus-4-6">Claude Opus 4.6 — Most powerful</option>
+                <option value="claude-haiku-4-5-20251001" selected>Claude Haiku 4.5 — Fastest &amp; cheapest (default)</option>
+            </select>
+        </div>
+
+        <!-- TEXT INPUT -->
+        <div class="card">
+            <label class="lbl" for="inputText">▸ Text to Classify</label>
+            <textarea id="inputText" placeholder="Paste or type the text you want to classify..."></textarea>
+            <div class="char-count"><span id="charCount">0</span> characters</div>
+        </div>
+
+        <!-- LABELS -->
+        <div class="card">
+            <span class="lbl">▸ Classification Labels <span class="lbl-count">(<span id="labelCount">4</span>/12)</span></span>
+            <div class="tag-row" id="tagRow"></div>
+            <div class="add-row">
+                <input type="text" id="labelInput" placeholder="Type a label then press Add or Enter…" maxlength="60"/>
+                <button class="btn-add" id="addBtn">+ Add</button>
+            </div>
+            <div class="preset-row">
+                <span class="preset-lbl">Presets:</span>
+                <button class="btn-preset" data-set="sentiment">Sentiment</button>
+                <button class="btn-preset" data-set="topic">Topic</button>
+                <button class="btn-preset" data-set="intent">Intent</button>
+                <button class="btn-preset" data-set="language">Language</button>
+            </div>
+            <div class="tog-row">
+                <label class="tog"><input type="checkbox" id="multiLabel"/><span class="tog-sl"></span></label>
+                <span class="tog-lbl">Multi-label mode (allow multiple matches)</span>
+            </div>
+        </div>
+
+        <button class="btn-run" id="runBtn">⚡ RUN CLASSIFICATION</button>
+        <button class="btn-restart" id="restartBtn">↺ RESTART</button>
+
+        <!-- RESULTS -->
+        <div id="results">
+            <div class="card" style="margin-top:18px">
+                <div class="res-hdr">// Classification Results</div>
+                <div id="barsContainer"></div>
+                <div id="reasoningContainer"></div>
+                <div id="tokenInfo"></div>
+            </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div id="historySection" style="display:none">
+            <div class="card" style="margin-top:18px">
+                <div class="res-hdr" style="display:flex;justify-content:space-between;align-items:center">
+                    <span>// History</span>
+                    <button class="btn-clear" id="clearHistory">Clear</button>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+
+    </div><!-- end panelText -->
+
+    <!-- TAB: FILE -->
+    <div class="tab-panel" id="panelFile">
+
+        <!-- API KEY (shared display) -->
+        <div class="card">
+            <label class="lbl" for="apiKey2">▸ Anthropic API Key</label>
+            <input type="password" id="apiKey2" placeholder="sk-ant-xxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false"/>
+            <div class="hint">Same key as the text tab. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></div>
+        </div>
+
+        <!-- MODEL -->
+        <div class="card">
+            <label class="lbl" for="modelSelect2">▸ Model</label>
+            <select id="modelSelect2">
+                <option value="claude-sonnet-4-6">Claude Sonnet 4.6 — Fast &amp; smart</option>
+                <option value="claude-opus-4-6">Claude Opus 4.6 — Most powerful</option>
+                <option value="claude-haiku-4-5-20251001" selected>Claude Haiku 4.5 — Fastest (default)</option>
+            </select>
+        </div>
+
+        <!-- FILE UPLOAD -->
+        <div class="card">
+            <span class="lbl">▸ Upload Image or File</span>
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.csv,.md,.json"/>
+                <span class="drop-icon">📂</span>
+                <div class="drop-title">Drop a file here or click to browse</div>
+                <div class="drop-sub">
+                    Supported: <strong>Images</strong> (JPG, PNG, GIF, WEBP) · <strong>Text files</strong> (PDF, TXT, CSV, MD, JSON)<br/>
+                    Max size: 5MB
+                </div>
+            </div>
+            <div class="file-preview" id="filePreview">
+                <img id="fileImg" src="" alt="Preview" style="display:none"/>
+                <div class="file-info">
+                    <div>
+                        <span class="file-type-badge" id="fileTypeBadge"></span>
+                        <strong id="fileName" style="margin-left:8px"></strong>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <span id="fileSize" style="color:var(--muted);font-size:.65rem"></span>
+                        <button class="btn-remove-file" id="removeFile">✕ Remove</button>
+                    </div>
+                </div>
+                <div id="pdfTextWrap" style="display:none;padding:0 14px 12px">
+                    <div class="pdf-text-label">▸ Extracted Text Preview</div>
+                    <div class="pdf-text-preview" id="pdfTextPreview"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LABELS FOR FILE -->
+        <div class="card">
+            <span class="lbl">▸ Classification Labels <span class="lbl-count">(<span id="labelCount2">4</span>/12)</span></span>
+            <div class="tag-row" id="tagRow2"></div>
+            <div class="add-row">
+                <input type="text" id="labelInput2" placeholder="Type a label then press Add or Enter…" maxlength="60"/>
+                <button class="btn-add" id="addBtn2">+ Add</button>
+            </div>
+            <div class="preset-row">
+                <span class="preset-lbl">Presets:</span>
+                <button class="btn-preset2" data-set="imageType">Image Type</button>
+                <button class="btn-preset2" data-set="mood">Mood</button>
+                <button class="btn-preset2" data-set="content">Content</button>
+                <button class="btn-preset2" data-set="sentiment">Sentiment</button>
+            </div>
+            <div class="tog-row">
+                <label class="tog"><input type="checkbox" id="multiLabel2"/><span class="tog-sl"></span></label>
+                <span class="tog-lbl">Multi-label mode (allow multiple matches)</span>
+            </div>
+        </div>
+
+        <!-- EXTRA INSTRUCTIONS -->
+        <div class="card">
+            <label class="lbl" for="fileInstructions">▸ Extra Instructions (optional)</label>
+            <textarea id="fileInstructions" style="min-height:70px" placeholder="e.g. Focus on the dominant colors. Ignore any text in the image."></textarea>
+        </div>
+
+        <button class="btn-run" id="runFileBtn">⚡ CLASSIFY FILE</button>
+        <button class="btn-restart" id="restartFileBtn" style="margin-top:10px">↺ RESTART</button>
+
+        <!-- FILE RESULTS -->
+        <div id="fileResults" style="display:none">
+            <div class="card" style="margin-top:18px">
+                <div class="res-hdr">// Classification Results</div>
+                <div id="fileBarsContainer"></div>
+                <div id="fileReasoningContainer"></div>
+                <div id="fileTokenInfo"></div>
+            </div>
+        </div>
+
+    </div><!-- end panelFile -->
+
+    <div class="foot">Zero-Shot Classifier · Powered by Claude · Neon Retro Edition</div>
+</div>
+
+<script>
+    // ============================================================
+    // Zero-Shot Classifier — app.js
+    // Calls Anthropic API directly from the browser
+    // ============================================================
+
+    window.onerror = function(msg, src, line, col, err) {
+        var box = document.getElementById('barsContainer') || document.getElementById('fileBarsContainer');
+        if (box) {
+            box.innerHTML = '<div class="err-box">⚠ ' + msg +
+                '<div class="debug">Line: ' + line + ' Col: ' + col +
+                '\nStack: ' + (err && err.stack ? err.stack : 'none') + '</div></div>';
+        }
+        return false;
+    };
+
+    var ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+
+    var PRESETS = {
+        sentiment: ['Positive', 'Negative', 'Neutral', 'Mixed'],
+        topic:     ['Technology', 'Politics', 'Sports', 'Science', 'Entertainment', 'Business'],
+        intent:    ['Question', 'Complaint', 'Compliment', 'Request', 'Statement'],
+        language:  ['Formal', 'Informal', 'Technical', 'Creative', 'Persuasive']
+    };
+
+    var COLORS = [
+        { fill: '#ff6200', glow: '#ff620088' },
+        { fill: '#00d4cc', glow: '#00d4cc88' },
+        { fill: '#00c84a', glow: '#00c84a88' },
+        { fill: '#ff3d00', glow: '#ff3d0088' },
+        { fill: '#00bcd4', glow: '#00bcd488' },
+        { fill: '#a0d400', glow: '#a0d40088' },
+        { fill: '#ff8a00', glow: '#ff8a0088' },
+        { fill: '#8b5a2b', glow: '#8b5a2b88' }
+    ];
+
+    var labels = ['Technology', 'Politics', 'Sports', 'Science'];
+    var classHistory = [];
+
+    // ── INIT ─────────────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', function () {
+        renderTags();
+        renderFileTags();
+        loadFromStorage();
+        bindEvents();
+        updateCharCount();
+    });
+
+    function bindEvents() {
+        // Tabs
+        document.getElementById('tabText').addEventListener('click', function () { switchTab('text'); });
+        document.getElementById('tabFile').addEventListener('click', function () { switchTab('file'); });
+
+        // Text tab
+        document.getElementById('addBtn').addEventListener('click', addLabel);
+        document.getElementById('runBtn').addEventListener('click', runClassification);
+        document.getElementById('restartBtn').addEventListener('click', restartAll);
+        document.getElementById('clearHistory').addEventListener('click', clearHistory);
+        document.getElementById('labelInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); addLabel(); }
+        });
+        document.getElementById('inputText').addEventListener('input', updateCharCount);
+
+        // Sync API key between tabs
+        document.getElementById('apiKey').addEventListener('input', function () {
+            document.getElementById('apiKey2').value = this.value;
+        });
+        document.getElementById('apiKey2').addEventListener('input', function () {
+            document.getElementById('apiKey').value = this.value;
+        });
+
+        // File tab
+        document.getElementById('addBtn2').addEventListener('click', addFileLabel);
+        document.getElementById('labelInput2').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); addFileLabel(); }
+        });
+        document.getElementById('runFileBtn').addEventListener('click', runFileClassification);
+        document.getElementById('restartFileBtn').addEventListener('click', restartFile);
+        document.getElementById('removeFile').addEventListener('click', clearFile);
+
+        // File preset buttons
+        var presets2 = document.querySelectorAll('.btn-preset2');
+        for (var i = 0; i < presets2.length; i++) {
+            presets2[i].addEventListener('click', function () {
+                var set = this.dataset.set;
+                if (FILE_PRESETS[set]) { fileLabels = FILE_PRESETS[set].slice(); renderFileTags(); }
+            });
+        }
+
+        // Preset buttons (text tab)
+        var presets = document.querySelectorAll('.btn-preset');
+        for (var j = 0; j < presets.length; j++) {
+            presets[j].addEventListener('click', function () {
+                var set = this.dataset.set;
+                if (PRESETS[set]) { labels = PRESETS[set].slice(); renderTags(); }
+            });
+        }
+
+        // Drop zone
+        var dz = document.getElementById('dropZone');
+        dz.addEventListener('dragover', function (e) { e.preventDefault(); this.classList.add('dragover'); });
+        dz.addEventListener('dragleave', function () { this.classList.remove('dragover'); });
+        dz.addEventListener('drop', function (e) {
+            e.preventDefault(); this.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+        document.getElementById('fileInput').addEventListener('change', function () {
+            if (this.files[0]) handleFile(this.files[0]);
+        });
+    }
+
+    // ── STORAGE ──────────────────────────────────────────────────
+    function loadFromStorage() {
+        try {
+            var savedKey = sessionStorage.getItem('zsc_apikey');
+            if (savedKey) document.getElementById('apiKey').value = savedKey;
+            var savedHistory = sessionStorage.getItem('zsc_history');
+            if (savedHistory) {
+                classHistory = JSON.parse(savedHistory);
+                renderHistory();
+            }
+        } catch (e) {}
+    }
+
+    function saveKey() {
+        try {
+            var key = document.getElementById('apiKey').value.trim();
+            if (key) sessionStorage.setItem('zsc_apikey', key);
+        } catch (e) {}
+    }
+
+    function saveHistory() {
+        try {
+            sessionStorage.setItem('zsc_history', JSON.stringify(classHistory.slice(0, 20)));
+        } catch (e) {}
+    }
+
+    // ── TAGS ─────────────────────────────────────────────────────
+    function renderTags() {
+        var row = document.getElementById('tagRow');
+        row.innerHTML = '';
+        for (var i = 0; i < labels.length; i++) {
+            (function (idx) {
+                var t = document.createElement('span');
+                t.className = 'tag';
+                t.appendChild(document.createTextNode(labels[idx]));
+                var x = document.createElement('button');
+                x.className = 'tag-x';
+                x.title = 'Remove';
+                x.textContent = '×';
+                x.addEventListener('click', function () {
+                    labels.splice(idx, 1);
+                    renderTags();
+                });
+                t.appendChild(x);
+                row.appendChild(t);
+            })(i);
+        }
+        document.getElementById('labelCount').textContent = labels.length;
+    }
+
+    function addLabel() {
+        var inp = document.getElementById('labelInput');
+        var v = inp.value.trim();
+        if (!v) return;
+        if (labels.indexOf(v) > -1) { inp.value = ''; return; }
+        if (labels.length >= 12) { alert('Maximum 12 labels allowed.'); return; }
+        labels.push(v);
+        inp.value = '';
+        renderTags();
+    }
+
+    // ── CHAR COUNT ───────────────────────────────────────────────
+    function updateCharCount() {
+        var t = document.getElementById('inputText').value;
+        document.getElementById('charCount').textContent = t.length;
+    }
+
+    // ── PROMPT BUILDER ───────────────────────────────────────────
+    function friendlyApiError(status, data) {
+        if (status === 429) return 'Rate limit reached. Please wait a few hours and try again, or upgrade your Anthropic plan.';
+        if (status === 401) return 'Invalid API key. Please check your key and try again.';
+        if (status === 400) return 'Bad request. Your input may be too long or unsupported.';
+        if (status === 500 || status === 529) return 'Anthropic servers are busy. Please try again in a moment.';
+        if (data && data.type === 'exceeded_limit') return 'Rate limit reached. Please wait a few hours and try again.';
+        if (data && data.error && data.error.message) return data.error.message;
+        return 'Something went wrong (HTTP ' + status + '). Please try again.';
+    }
+
+    // ── SHARED XHR API CALLER ─────────────────────────────────────
+    // Uses XMLHttpRequest instead of fetch to avoid CORS/empty-body issues
+    function callAnthropicAPI(apiKey, model, messageContent, callback) {
+        var body = JSON.stringify({
+            model: model,
+            max_tokens: 600,
+            system: 'You are a JSON-only classification API. You must ALWAYS respond with a single valid JSON object and absolutely nothing else - no explanations, no markdown, no backticks, no preamble, no trailing text. Your entire response must be parseable by JSON.parse().',
+            messages: [{ role: 'user', content: messageContent }]
+        });
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', ANTHROPIC_URL, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('x-api-key', apiKey);
+        xhr.setRequestHeader('anthropic-version', '2023-06-01');
+        xhr.setRequestHeader('anthropic-dangerous-direct-browser-access', 'true');
+
+        xhr.onload = function() {
+            var txt = xhr.responseText || '';
+            var data;
+            try { data = JSON.parse(txt); } catch(e) {
+                var preview = txt.substring(0, 80).replace(/[\r\n]/g, ' ');
+                if (txt.indexOf('exceeded_limit') > -1) {
+                    return callback('Rate limit reached. Please wait a few hours and try again, or upgrade your Anthropic plan.');
+                }
+                return callback('Unexpected server response. Please try again.' + (preview ? ' (' + preview + ')' : ''));
+            }
+            if (xhr.status !== 200) {
+                return callback(friendlyApiError(xhr.status, data));
+            }
+            if (data && (data.type === 'exceeded_limit' || JSON.stringify(data).indexOf('exceeded_limit') > -1)) {
+                return callback('Rate limit reached. Please wait a few hours and try again, or upgrade your Anthropic plan.');
+            }
+            callback(null, data);
+        };
+
+        xhr.onerror = function() {
+            callback('Network error. Check your internet connection and try again.');
+        };
+
+        xhr.ontimeout = function() {
+            callback('Request timed out. Please try again.');
+        };
+
+        xhr.timeout = 60000;
+        xhr.send(body);
+    }
+
+    function sanitizeInput(text) {
+        // Replace any characters that might confuse JSON parsing in the response
+        // We keep unicode letters/symbols (π, ∏, etc.) as-is since Claude handles them fine —
+        // the issue was only in JSON parsing of the *response*, not the input.
+        // Just trim and limit length.
+        return text.trim().substring(0, 20000);
+    }
+
+    function buildPrompt(text, lbls, multiLabel) {
+        var template = '{';
+        for (var i = 0; i < lbls.length; i++) {
+            template += '"' + lbls[i].replace(/"/g, '\\"') + '": 0.0';
+            if (i < lbls.length - 1) template += ', ';
+        }
+        template += '}';
+
+        var modeNote = multiLabel
+            ? 'MULTI-LABEL MODE: Multiple labels can have high scores. Scores do NOT need to sum to 1.'
+            : 'SINGLE-LABEL MODE: Scores should roughly sum to 1.0 like a probability distribution.';
+
+        return (
+            'You are an expert zero-shot text classification system.\n\n' +
+            'TEXT:\n"""\n' + text + '\n"""\n\n' +
+            'LABELS: ' + lbls.map(function (l) { return '"' + l + '"'; }).join(', ') + '\n\n' +
+            modeNote + '\n\n' +
+            'Rules:\n' +
+            '- Score each label 0.0 (no match) to 1.0 (perfect match)\n' +
+            '- Be precise and nuanced\n' +
+            '- Keep the reasoning brief and natural\n' +
+            '- Return ONLY raw JSON — no markdown, no backticks, no extra text\n\n' +
+            'Return this exact structure:\n' +
+            '{"scores": ' + template + ', "reasoning": "Brief explanation here."}'
+        );
+    }
+
+    // ── JSON EXTRACTION ──────────────────────────────────────────
+    function cleanForJSON(text) {
+        return text
+            .replace(/```json/gi, '')
+            .replace(/```/g, '')
+            .replace(/[\u201C\u201D]/g, '"')   // smart double quotes
+            .replace(/[\u2018\u2019]/g, "'")   // smart single quotes
+            .replace(/[\u2013\u2014]/g, '-')   // em/en dashes
+            .trim();
+    }
+
+    function extractJSON(text) {
+        var cleaned = cleanForJSON(text);
+
+        // Strategy 1: direct parse
+        try { return JSON.parse(cleaned); } catch (e) {}
+
+        // Strategy 2: find outermost { }
+        var start = cleaned.indexOf('{');
+        var end = cleaned.lastIndexOf('}');
+        if (start > -1 && end > start) {
+            try { return JSON.parse(cleaned.slice(start, end + 1)); } catch (e) {}
+        }
+
+        // Strategy 3: try original text with outermost { }
+        start = text.indexOf('{');
+        end = text.lastIndexOf('}');
+        if (start > -1 && end > start) {
+            try { return JSON.parse(cleanForJSON(text.slice(start, end + 1))); } catch (e) {}
+        }
+
+        // Strategy 4: find all JSON-like blocks, try largest first
+        var matches = cleaned.match(/\{[\s\S]*?\}/g);
+        if (matches) {
+            matches.sort(function (a, b) { return b.length - a.length; });
+            for (var i = 0; i < matches.length; i++) {
+                try { return JSON.parse(matches[i]); } catch (e) {}
+            }
+        }
+
+        return null;
+    }
+
+    // ── MAIN CLASSIFY ────────────────────────────────────────────
+    function runClassification() {
+        var apiKey = document.getElementById('apiKey').value.trim();
+        var text = document.getElementById('inputText').value.trim();
+        var model = document.getElementById('modelSelect').value;
+        var multiLabel = document.getElementById('multiLabel').checked;
+
+        if (!apiKey) { alert('Please enter your Anthropic API key.'); return; }
+        if (!text) { alert('Please enter some text to classify.'); return; }
+        if (labels.length < 2) { alert('Please add at least 2 labels.'); return; }
+
+        saveKey();
+
+        var btn = document.getElementById('runBtn');
+        var resultsDiv = document.getElementById('results');
+        var bars = document.getElementById('barsContainer');
+        var reas = document.getElementById('reasoningContainer');
+        var tokenInfo = document.getElementById('tokenInfo');
+
+        btn.disabled = true;
+        resultsDiv.style.display = 'block';
+        bars.innerHTML = '<div class="loading"><div class="ldots">CLASSIFYING...</div></div>';
+        reas.innerHTML = '';
+        tokenInfo.innerHTML = '';
+
+        var prompt = buildPrompt(sanitizeInput(text), labels.slice(), multiLabel);
+        var currentLabels = labels.slice();
+
+        callAnthropicAPI(apiKey, model, prompt, function(err, data) {
+            btn.disabled = false;
+            if (err) {
+                bars.innerHTML = '<div class="err-box">⚠ ' + esc(err) + '</div>';
+                return;
+            }
+            try {
+                var rawText = '';
+                if (data && data.content && Array.isArray(data.content)) {
+                    for (var i = 0; i < data.content.length; i++) {
+                        if (data.content[i] && data.content[i].type === 'text') {
+                            rawText += String(data.content[i].text || '');
+                        }
+                    }
+                }
+                if (data && data.stop_reason === 'max_tokens') {
+                    bars.innerHTML = '<div class="err-box">⚠ Response was cut off. Try shortening your text or switching to a more powerful model.</div>';
+                    return;
+                }
+                var parsed = extractJSON(rawText);
+                if (!parsed || !parsed.scores) {
+                    bars.innerHTML = '<div class="err-box">⚠ Could not read the response. Try again or switch models.<div class="debug">Raw:\n' + esc(rawText.substring(0, 400)) + '</div></div>';
+                    return;
+                }
+                if (data && data.usage) {
+                    tokenInfo.innerHTML = '<div class="token-info">Tokens used: ' + String(data.usage.input_tokens || 0) + ' in / ' + String(data.usage.output_tokens || 0) + ' out</div>';
+                }
+                try { renderResults(parsed, multiLabel, currentLabels); } catch(re) {
+                    bars.innerHTML = '<div class="err-box">⚠ Render error: ' + esc(String(re.message || re)) + '</div>';
+                }
+                try { addToHistory(text, currentLabels, parsed, multiLabel); } catch(he) {}
+            } catch(e) {
+                bars.innerHTML = '<div class="err-box">⚠ ' + esc(String(e.message || e)) + '</div>';
+            }
+        });
+    }
+
+    // ── RENDER RESULTS ───────────────────────────────────────────
+    function renderResults(parsed, multiLabel, currentLabels) {
+        try {
+            var scores = (parsed && parsed.scores) ? parsed.scores : {};
+            var reasoning = (parsed && parsed.reasoning) ? String(parsed.reasoning) : '';
+            var bars = document.getElementById('barsContainer');
+            var reas = document.getElementById('reasoningContainer');
+
+            // Build sorted entries
+            var entries = [];
+            for (var k in scores) {
+                if (scores.hasOwnProperty(k)) {
+                    var v = parseFloat(scores[k]);
+                    entries.push([String(k), isNaN(v) ? 0 : Math.max(0, Math.min(1, v))]);
+                }
+            }
+            entries.sort(function (a, b) { return b[1] - a[1]; });
+
+            if (!entries.length) {
+                bars.innerHTML = '<div class="err-box">⚠ No scores returned.</div>';
+                return;
+            }
+
+            var maxScore = entries[0][1] || 0;
+            var threshold = multiLabel ? 0.45 : (maxScore > 0 ? maxScore * 0.99 : 999);
+
+            bars.innerHTML = '';
+
+            for (var i = 0; i < entries.length; i++) {
+                (function (idx, label, score) {
+                    var pct = Math.max(0, Math.min(1, score)) * 100;
+                    var col = COLORS[idx % COLORS.length];
+                    var isW = score >= threshold;
+
+                    var item = document.createElement('div');
+                    item.className = 'res-item';
+
+                    var meta = document.createElement('div');
+                    meta.className = 'res-meta';
+
+                    var nameSpan = document.createElement('span');
+                    nameSpan.className = 'res-name';
+                    nameSpan.textContent = label;
+                    if (isW) {
+                        var badge = document.createElement('span');
+                        badge.className = 'winner-badge';
+                        badge.textContent = '✓ Match';
+                        nameSpan.appendChild(badge);
+                    }
+
+                    var scoreSpan = document.createElement('span');
+                    scoreSpan.className = 'res-score';
+                    scoreSpan.style.color = col.fill;
+                    scoreSpan.style.textShadow = '0 0 5px ' + col.glow;
+                    scoreSpan.textContent = (score * 100).toFixed(1) + '%';
+
+                    meta.appendChild(nameSpan);
+                    meta.appendChild(scoreSpan);
+
+                    var track = document.createElement('div');
+                    track.className = 'bar-track';
+                    var fill = document.createElement('div');
+                    fill.className = 'bar-fill';
+                    fill.style.background = col.fill;
+                    fill.style.boxShadow = '0 0 8px ' + col.glow;
+                    track.appendChild(fill);
+
+                    item.appendChild(meta);
+                    item.appendChild(track);
+                    bars.appendChild(item);
+
+                    setTimeout(function () { fill.style.width = pct + '%'; }, 120 + idx * 65);
+                })(i, entries[i][0], entries[i][1]);
+            }
+
+            if (reasoning) {
+                var box = document.createElement('div');
+                box.className = 'reasoning';
+                var lbl = document.createElement('div');
+                lbl.className = 'r-lbl';
+                lbl.textContent = '▸ Model Reasoning';
+                box.appendChild(lbl);
+                box.appendChild(document.createTextNode(reasoning));
+                reas.appendChild(box);
+            }
+        } catch(e) {
+            document.getElementById('barsContainer').innerHTML =
+                '<div class="err-box">⚠ Display error: ' + String(e.message || e) + '</div>';
+        }
+    }
+
+    // ── HISTORY ──────────────────────────────────────────────────
+    function addToHistory(text, lbls, parsed, multiLabel) {
+        try {
+            var scores = (parsed && parsed.scores) ? parsed.scores : {};
+            var sorted = [];
+            for (var k in scores) {
+                if (scores.hasOwnProperty(k)) {
+                    var v = parseFloat(scores[k]);
+                    sorted.push([String(k), isNaN(v) ? 0 : v]);
+                }
+            }
+            sorted.sort(function (a, b) { return b[1] - a[1]; });
+
+            classHistory.unshift({
+                text: String(text || '').substring(0, 120),
+                labels: lbls || [],
+                scores: scores,
+                top: sorted.slice(0, 3),
+                time: new Date().toLocaleTimeString(),
+                multiLabel: !!multiLabel
+            });
+
+            if (classHistory.length > 20) classHistory.pop();
+            saveHistory();
+            renderHistory();
+        } catch(e) {
+            // silently skip history on error
+        }
+    }
+
+    function renderHistory() {
+        var sec = document.getElementById('historySection');
+        var list = document.getElementById('historyList');
+
+        if (!classHistory.length) { sec.style.display = 'none'; return; }
+        sec.style.display = 'block';
+        list.innerHTML = '';
+
+        for (var i = 0; i < classHistory.length; i++) {
+            (function (item) {
+                try {
+                    var div = document.createElement('div');
+                    div.className = 'history-item';
+
+                    var textDiv = document.createElement('div');
+                    textDiv.className = 'history-text';
+                    var t = String(item.text || '');
+                    textDiv.textContent = t + (t.length >= 120 ? '…' : '');
+
+                    var labelsDiv = document.createElement('div');
+                    labelsDiv.className = 'history-labels';
+                    var top = item.top || [];
+                    for (var j = 0; j < top.length; j++) {
+                        if (!top[j] || top[j].length < 2) continue;
+                        var col = COLORS[j % COLORS.length];
+                        var score = parseFloat(top[j][1]);
+                        if (isNaN(score)) score = 0;
+                        var span = document.createElement('span');
+                        span.className = 'history-label';
+                        span.style.color = col.fill;
+                        span.style.borderColor = col.fill;
+                        span.style.background = col.fill + '15';
+                        span.textContent = String(top[j][0]) + ' ' + (score * 100).toFixed(0) + '%';
+                        labelsDiv.appendChild(span);
+                    }
+
+                    var timeDiv = document.createElement('div');
+                    timeDiv.className = 'history-time';
+                    timeDiv.textContent = String(item.time || '');
+
+                    div.appendChild(textDiv);
+                    div.appendChild(labelsDiv);
+                    div.appendChild(timeDiv);
+
+                    // Click to restore
+                    div.addEventListener('click', function () {
+                        document.getElementById('inputText').value = item.text || '';
+                        labels = (item.labels || []).slice();
+                        renderTags();
+                        updateCharCount();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    });
+
+                    list.appendChild(div);
+                } catch(e) {
+                    // skip broken history item
+                }
+            })(classHistory[i]);
+        }
+    }
+
+    function restartAll() {
+        // Reset text
+        document.getElementById('inputText').value = '';
+        updateCharCount();
+
+        // Reset labels to defaults
+        labels = ['Technology', 'Politics', 'Sports', 'Science'];
+        renderTags();
+
+        // Reset model selector to default
+        document.getElementById("modelSelect").value = "claude-haiku-4-5-20251001";
+
+        // Reset multi-label toggle
+        document.getElementById('multiLabel').checked = false;
+
+        // Hide results
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('barsContainer').innerHTML = '';
+        document.getElementById('reasoningContainer').innerHTML = '';
+        document.getElementById('tokenInfo').innerHTML = '';
+
+        // Clear label input
+        document.getElementById('labelInput').value = '';
+
+        // Re-enable run button in case it was disabled
+        document.getElementById('runBtn').disabled = false;
+
+        // Scroll back to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearHistory() {
+        classHistory = [];
+        try { sessionStorage.removeItem('zsc_history'); } catch (e) {}
+        renderHistory();
+    }
+
+    // ── TAB SWITCHING ────────────────────────────────────────────
+    function switchTab(tab) {
+        var isText = tab === 'text';
+        document.getElementById('tabText').classList.toggle('active', isText);
+        document.getElementById('tabFile').classList.toggle('active', !isText);
+        document.getElementById('panelText').classList.toggle('active', isText);
+        document.getElementById('panelFile').classList.toggle('active', !isText);
+        // Sync API key
+        if (isText) {
+            document.getElementById('apiKey').value = document.getElementById('apiKey2').value || document.getElementById('apiKey').value;
+        } else {
+            document.getElementById('apiKey2').value = document.getElementById('apiKey').value || document.getElementById('apiKey2').value;
+        }
+    }
+
+    // ── FILE CLASSIFIER VARIABLES ────────────────────────────────
+    var FILE_PRESETS = {
+        imageType: ['Photograph', 'Illustration', 'Screenshot', 'Diagram', 'Art', 'Chart'],
+        mood:      ['Happy', 'Sad', 'Energetic', 'Calm', 'Tense', 'Neutral'],
+        content:   ['People', 'Nature', 'Urban', 'Food', 'Animals', 'Objects', 'Text'],
+        sentiment: ['Positive', 'Negative', 'Neutral', 'Mixed']
+    };
+
+    var fileLabels = ['Photograph', 'Illustration', 'Screenshot', 'Diagram'];
+    var currentFile = null;      // { dataUrl, mimeType, name, size, type }
+    var fileTextContent = '';    // extracted text for PDFs/text files
+
+    // ── FILE TAG RENDERING ───────────────────────────────────────
+    function renderFileTags() {
+        var row = document.getElementById('tagRow2');
+        row.innerHTML = '';
+        for (var i = 0; i < fileLabels.length; i++) {
+            (function (idx) {
+                var t = document.createElement('span');
+                t.className = 'tag';
+                t.appendChild(document.createTextNode(fileLabels[idx]));
+                var x = document.createElement('button');
+                x.className = 'tag-x'; x.title = 'Remove'; x.textContent = '×';
+                x.addEventListener('click', function () { fileLabels.splice(idx, 1); renderFileTags(); });
+                t.appendChild(x);
+                row.appendChild(t);
+            })(i);
+        }
+        document.getElementById('labelCount2').textContent = fileLabels.length;
+    }
+
+    function addFileLabel() {
+        var inp = document.getElementById('labelInput2');
+        var v = inp.value.trim();
+        if (!v) return;
+        if (fileLabels.indexOf(v) > -1) { inp.value = ''; return; }
+        if (fileLabels.length >= 12) { alert('Maximum 12 labels allowed.'); return; }
+        fileLabels.push(v); inp.value = ''; renderFileTags();
+    }
+
+    // ── FILE HANDLING ────────────────────────────────────────────
+    function handleFile(file) {
+        var maxSize = 5 * 1024 * 1024;
+        if (file.size > maxSize) { alert('File is too large. Maximum size is 5MB.'); return; }
+
+        var isImage = file.type.startsWith('image/');
+        var isText  = file.type === 'text/plain' || file.type === 'text/csv' ||
+            file.type === 'application/json' || file.type === 'text/markdown' ||
+            file.name.endsWith('.md') || file.name.endsWith('.csv') ||
+            file.name.endsWith('.json') || file.name.endsWith('.txt');
+        var isPDF   = file.type === 'application/pdf';
+
+        if (!isImage && !isText && !isPDF) {
+            alert('Unsupported file type. Please upload an image, PDF, TXT, CSV, MD, or JSON file.');
+            return;
+        }
+
+        var reader = new FileReader();
+
+        reader.onload = function (e) {
+            var result = e.target.result;
+
+            if (isImage) {
+                // Store base64 data
+                var base64 = result.split(',')[1];
+                currentFile = { dataUrl: result, base64: base64, mimeType: file.type, name: file.name, size: file.size, kind: 'image' };
+                fileTextContent = '';
+
+                // Show image preview
+                document.getElementById('fileImg').src = result;
+                document.getElementById('fileImg').style.display = 'block';
+                document.getElementById('pdfTextWrap').style.display = 'none';
+                document.getElementById('fileTypeBadge').textContent = file.type.split('/')[1].toUpperCase();
+
+            } else if (isText) {
+                fileTextContent = result;
+                currentFile = { name: file.name, size: file.size, mimeType: file.type, kind: 'text', text: result };
+
+                document.getElementById('fileImg').style.display = 'none';
+                document.getElementById('pdfTextWrap').style.display = 'block';
+                document.getElementById('pdfTextPreview').textContent = result.substring(0, 800) + (result.length > 800 ? '…' : '');
+                document.getElementById('fileTypeBadge').textContent = file.name.split('.').pop().toUpperCase();
+
+            } else if (isPDF) {
+                // For PDFs we send as base64 document
+                var base64 = result.split(',')[1];
+                currentFile = { base64: base64, mimeType: 'application/pdf', name: file.name, size: file.size, kind: 'pdf' };
+                fileTextContent = '';
+
+                document.getElementById('fileImg').style.display = 'none';
+                document.getElementById('pdfTextWrap').style.display = 'block';
+                document.getElementById('pdfTextPreview').textContent = 'PDF loaded — Claude will read it directly.';
+                document.getElementById('fileTypeBadge').textContent = 'PDF';
+            }
+
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatSize(file.size);
+            document.getElementById('filePreview').style.display = 'block';
+
+            // Reset results
+            document.getElementById('fileResults').style.display = 'none';
+            document.getElementById('fileBarsContainer').innerHTML = '';
+            document.getElementById('fileReasoningContainer').innerHTML = '';
+            document.getElementById('fileTokenInfo').innerHTML = '';
+        };
+
+        if (isText) {
+            reader.readAsText(file);
+        } else {
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function clearFile() {
+        currentFile = null;
+        fileTextContent = '';
+        document.getElementById('fileInput').value = '';
+        document.getElementById('filePreview').style.display = 'none';
+        document.getElementById('fileImg').src = '';
+        document.getElementById('fileImg').style.display = 'none';
+        document.getElementById('pdfTextWrap').style.display = 'none';
+        document.getElementById('fileResults').style.display = 'none';
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // ── FILE PROMPT BUILDER ──────────────────────────────────────
+    function buildFilePrompt(lbls, multiLabel, extraInstructions) {
+        var template = '{';
+        for (var i = 0; i < lbls.length; i++) {
+            template += '"' + lbls[i].replace(/"/g, '\\"') + '": 0.0';
+            if (i < lbls.length - 1) template += ', ';
+        }
+        template += '}';
+
+        var modeNote = multiLabel
+            ? 'MULTI-LABEL MODE: Multiple labels can have high scores. Scores do NOT need to sum to 1.'
+            : 'SINGLE-LABEL MODE: Scores should roughly sum to 1.0.';
+
+        var instruction = 'Analyze the provided file and classify it against these labels: ' +
+            lbls.map(function (l) { return '"' + l + '"'; }).join(', ') + '\n\n' +
+            modeNote + '\n\n' +
+            'Score each label 0.0 (no match) to 1.0 (perfect match). Be precise.\n' +
+            (extraInstructions ? 'Additional instructions: ' + extraInstructions + '\n\n' : '\n') +
+            'Return ONLY raw JSON — no markdown, no backticks, no extra text:\n' +
+            '{"scores": ' + template + ', "reasoning": "Brief explanation here."}';
+
+        return instruction;
+    }
+
+    // ── RUN FILE CLASSIFICATION ──────────────────────────────────
+    function runFileClassification() {
+        var apiKey = document.getElementById('apiKey2').value.trim() || document.getElementById('apiKey').value.trim();
+        if (!apiKey) { alert('Please enter your Anthropic API key.'); return; }
+        if (!currentFile) { alert('Please upload a file first.'); return; }
+        if (fileLabels.length < 2) { alert('Please add at least 2 labels.'); return; }
+
+        var model = document.getElementById('modelSelect2').value;
+        var multiLabel = document.getElementById('multiLabel2').checked;
+        var extraInstructions = document.getElementById('fileInstructions').value.trim();
+        var currentFileLabels = fileLabels.slice();
+
+        var btn = document.getElementById('runFileBtn');
+        var resultsDiv = document.getElementById('fileResults');
+        var bars = document.getElementById('fileBarsContainer');
+        var reas = document.getElementById('fileReasoningContainer');
+        var tokenInfo = document.getElementById('fileTokenInfo');
+
+        btn.disabled = true;
+        resultsDiv.style.display = 'block';
+        bars.innerHTML = '<div class="loading"><div class="ldots">ANALYSING FILE...</div></div>';
+        reas.innerHTML = '';
+        tokenInfo.innerHTML = '';
+
+        var promptText = buildFilePrompt(currentFileLabels, multiLabel, extraInstructions);
+
+        // Build message content based on file type
+        var messageContent = [];
+
+        if (currentFile.kind === 'image') {
+            messageContent.push({
+                type: 'image',
+                source: { type: 'base64', media_type: currentFile.mimeType, data: currentFile.base64 }
+            });
+        } else if (currentFile.kind === 'pdf') {
+            messageContent.push({
+                type: 'document',
+                source: { type: 'base64', media_type: 'application/pdf', data: currentFile.base64 }
+            });
+        } else if (currentFile.kind === 'text') {
+            // Inline text as a document block
+            messageContent.push({
+                type: 'text',
+                text: 'File contents (' + currentFile.name + '):\n"""\n' + currentFile.text.substring(0, 8000) + '\n"""'
+            });
+        }
+
+        messageContent.push({ type: 'text', text: promptText });
+
+        callAnthropicAPI(apiKey, model, messageContent, function(err, data) {
+            btn.disabled = false;
+            if (err) { bars.innerHTML = '<div class="err-box">⚠ ' + esc(err) + '</div>'; return; }
+            try {
+                var rawText = '';
+                if (data && data.content && Array.isArray(data.content)) {
+                    for (var i = 0; i < data.content.length; i++) {
+                        if (data.content[i] && data.content[i].type === 'text') rawText += String(data.content[i].text || '');
+                    }
+                }
+                if (data && data.stop_reason === 'max_tokens') {
+                    bars.innerHTML = '<div class="err-box">⚠ Response was cut off. Try a smaller file or switch to a more powerful model.</div>';
+                    return;
+                }
+                var parsed = extractJSON(rawText);
+                if (!parsed || !parsed.scores) {
+                    bars.innerHTML = '<div class="err-box">⚠ Could not read the response. Try again or switch models.<div class="debug">Raw:\n' + esc(rawText.substring(0, 400)) + '</div></div>';
+                    return;
+                }
+                if (data && data.usage) {
+                    tokenInfo.innerHTML = '<div class="token-info">Tokens used: ' + String(data.usage.input_tokens||0) + ' in / ' + String(data.usage.output_tokens||0) + ' out</div>';
+                }
+                renderFileResults(parsed, multiLabel);
+            } catch(e) {
+                bars.innerHTML = '<div class="err-box">⚠ ' + esc(String(e.message||e)) + '</div>';
+            }
+        });
+    }
+
+    // ── RENDER FILE RESULTS ──────────────────────────────────────
+    function renderFileResults(parsed, multiLabel) {
+        var scores = parsed.scores || {};
+        var reasoning = parsed.reasoning || '';
+        var bars = document.getElementById('fileBarsContainer');
+        var reas = document.getElementById('fileReasoningContainer');
+
+        var entries = [];
+        for (var k in scores) {
+            if (scores.hasOwnProperty(k)) entries.push([k, Number(scores[k]) || 0]);
+        }
+        entries.sort(function (a, b) { return b[1] - a[1]; });
+
+        if (!entries.length) {
+            bars.innerHTML = '<div class="err-box">⚠ No scores returned.</div>';
+            return;
+        }
+
+        var maxScore = entries[0][1];
+        var threshold = multiLabel ? 0.45 : maxScore * 0.99;
+        bars.innerHTML = '';
+
+        for (var i = 0; i < entries.length; i++) {
+            (function (idx, label, score) {
+                var pct = Math.max(0, Math.min(1, score)) * 100;
+                var col = COLORS[idx % COLORS.length];
+                var isW = score >= threshold;
+
+                var item = document.createElement('div');
+                item.className = 'res-item';
+
+                var meta = document.createElement('div');
+                meta.className = 'res-meta';
+
+                var nameSpan = document.createElement('span');
+                nameSpan.className = 'res-name';
+                nameSpan.textContent = label;
+                if (isW) {
+                    var badge = document.createElement('span');
+                    badge.className = 'winner-badge';
+                    badge.textContent = '✓ Match';
+                    nameSpan.appendChild(badge);
+                }
+
+                var scoreSpan = document.createElement('span');
+                scoreSpan.className = 'res-score';
+                scoreSpan.style.color = col.fill;
+                scoreSpan.style.textShadow = '0 0 5px ' + col.glow;
+                scoreSpan.textContent = (score * 100).toFixed(1) + '%';
+
+                meta.appendChild(nameSpan);
+                meta.appendChild(scoreSpan);
+
+                var track = document.createElement('div');
+                track.className = 'bar-track';
+                var fill = document.createElement('div');
+                fill.className = 'bar-fill';
+                fill.style.background = col.fill;
+                fill.style.boxShadow = '0 0 8px ' + col.glow;
+                track.appendChild(fill);
+
+                item.appendChild(meta);
+                item.appendChild(track);
+                bars.appendChild(item);
+
+                setTimeout(function () { fill.style.width = pct + '%'; }, 120 + idx * 65);
+            })(i, entries[i][0], entries[i][1]);
+        }
+
+        if (reasoning) {
+            var box = document.createElement('div');
+            box.className = 'reasoning';
+            var lbl = document.createElement('div');
+            lbl.className = 'r-lbl';
+            lbl.textContent = '▸ Model Reasoning';
+            box.appendChild(lbl);
+            box.appendChild(document.createTextNode(reasoning));
+            reas.appendChild(box);
+        }
+    }
+
+    // ── RESTART FILE TAB ─────────────────────────────────────────
+    function restartFile() {
+        clearFile();
+        fileLabels = ['Photograph', 'Illustration', 'Screenshot', 'Diagram'];
+        renderFileTags();
+        document.getElementById('multiLabel2').checked = false;
+        document.getElementById("modelSelect2").value = "claude-haiku-4-5-20251001";
+        document.getElementById('fileInstructions').value = '';
+        document.getElementById('labelInput2').value = '';
+        document.getElementById('runFileBtn').disabled = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ── UTILS ────────────────────────────────────────────────────
+    function esc(s) {
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+</script>
+</body>
+</html>

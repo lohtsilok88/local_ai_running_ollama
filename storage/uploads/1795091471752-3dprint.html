@@ -1,0 +1,1294 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 <!DOCTYPE html>\
+<html lang="en">\
+<head>\
+<meta charset="UTF-8">\
+<meta name="viewport" content="width=device-width,initial-scale=1.0">\
+<title>Bambu Lab 3D Printer Simulator</title>\
+<style>\
+*\{margin:0;padding:0;box-sizing:border-box\}\
+\
+/* PORTAL OVERLAY */\
+#portal-overlay\{display:none;position:fixed;inset:0;z-index:5000;flex-direction:column;background:#000\}\
+#portal-overlay.show\{display:flex\}\
+#portal-topbar\{display:flex;align-items:center;gap:10px;padding:6px 14px;background:#111;border-bottom:1px solid #333;flex-shrink:0\}\
+#portal-title\{font-size:12px;color:#FFC300;letter-spacing:2px;font-weight:bold;font-family:'Courier New',monospace\}\
+#portal-url\{font-size:10px;color:#444;font-family:'Courier New',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}\
+#portal-close\{background:#333;color:#ccc;border:1px solid #555;padding:3px 10px;font-family:'Courier New',monospace;font-size:11px;cursor:pointer;border-radius:3px\}\
+#portal-close:hover\{background:#555\}\
+#portal-frame\{flex:1;border:none;width:100%;background:#fff\}\
+#portal-loading\{position:absolute;top:38px;inset-inline:0;height:40px;background:#111;display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace;font-size:13px;color:#555;letter-spacing:2px\}\
+#bambu-overlay\{display:none;position:fixed;inset:0;z-index:5000;flex-direction:column;background:#0a0a0f\}\
+#bambu-overlay.show\{display:flex\}\
+#bambu-bar\{display:flex;align-items:center;gap:10px;padding:6px 14px;background:#111;border-bottom:1px solid #1c1c2e;flex-shrink:0\}\
+#bambu-title\{font-size:12px;color:#00aaff;letter-spacing:2px;font-weight:bold;font-family:'Courier New',monospace\}\
+#bambu-close\{background:#1c1c2e;color:#ccc;border:1px solid #333;padding:3px 10px;font-family:'Courier New',monospace;font-size:11px;cursor:pointer;border-radius:3px;margin-left:auto\}\
+#bambu-close:hover\{background:#2a2a3e\}\
+#bambu-content\{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px\}\
+.bambu-hero\{background:linear-gradient(135deg,#0d1a2e,#0a0f1a);border:1px solid #1c2a3e;border-radius:10px;padding:28px 24px;display:flex;align-items:center;gap:20px\}\
+.bambu-hero-logo\{font-size:48px\}\
+.bambu-hero-text h1\{font-size:20px;color:#00aaff;letter-spacing:2px;font-family:'Courier New',monospace;margin-bottom:4px\}\
+.bambu-hero-text p\{font-size:11px;color:#446688;line-height:1.6\}\
+.bambu-grid\{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px\}\
+.bambu-card\{background:#0d1220;border:1px solid #1c2a3e;border-radius:8px;padding:16px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:8px\}\
+.bambu-card:hover\{border-color:#00aaff55;background:#0d1a2e\}\
+.bambu-card-icon\{font-size:24px\}\
+.bambu-card-title\{font-size:11px;color:#00aaff;font-family:'Courier New',monospace;font-weight:bold\}\
+.bambu-card-desc\{font-size:9px;color:#335566;line-height:1.5\}\
+.bambu-section-title\{font-size:9px;color:#335566;text-transform:uppercase;letter-spacing:3px\}\
+.bambu-printer-list\{display:flex;flex-direction:column;gap:8px\}\
+.bambu-printer-row\{background:#0d1220;border:1px solid #1c2a3e;border-radius:6px;padding:12px 16px;display:flex;align-items:center;gap:14px\}\
+.bambu-printer-icon\{font-size:20px\}\
+.bambu-printer-info\{flex:1\}\
+.bambu-printer-name\{font-size:12px;color:#cce8ff;font-family:'Courier New',monospace;font-weight:bold\}\
+.bambu-printer-status\{font-size:9px;color:#335566;margin-top:2px\}\
+.bambu-printer-badge\{font-size:8px;padding:2px 7px;border-radius:10px;font-family:'Courier New',monospace\}\
+.badge-online\{background:#003322;color:#00cc77;border:1px solid #00cc7744\}\
+.badge-idle\{background:#1a1a00;color:#aaaa00;border:1px solid #aaaa0044\}\
+.bambu-stats\{display:grid;grid-template-columns:repeat(4,1fr);gap:10px\}\
+.bambu-stat\{background:#0d1220;border:1px solid #1c2a3e;border-radius:6px;padding:12px;text-align:center\}\
+.bambu-stat-val\{font-size:22px;font-weight:bold;color:#00aaff;font-family:'Courier New',monospace\}\
+.bambu-stat-lbl\{font-size:8px;color:#335566;text-transform:uppercase;letter-spacing:1px;margin-top:3px\}\
+/* LOGIN */\
+#login\{position:fixed;inset:0;background:#FFC300;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column\}\
+#login-box\{background:#e6a800;border:2px solid #b87d00;border-radius:10px;padding:36px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:0 8px 32px #0002;min-width:280px\}\
+#login-logo\{font-size:22px;font-weight:bold;letter-spacing:4px;color:#111;margin-bottom:4px\}\
+#login-sub\{font-size:9px;color:#7a5500;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px\}\
+#login-err\{font-size:10px;color:#880000;min-height:14px\}\
+#login-input\{width:100%;background:#fffbe8;border:2px solid #b87d00;border-radius:5px;padding:8px 12px;font-size:13px;font-family:'Courier New',monospace;color:#111;outline:none;text-align:center;letter-spacing:2px\}\
+#login-input:focus\{border-color:#111\}\
+#login-btn\{width:100%;background:#111;color:#FFC300;border:none;padding:9px;font-size:13px;font-family:'Courier New',monospace;border-radius:5px;cursor:pointer;font-weight:bold;letter-spacing:2px\}\
+#login-btn:hover\{background:#333\}\
+\
+body\{background:#FFC300;font-family:'Courier New',monospace;height:100vh;overflow:hidden;display:flex;flex-direction:column\}\
+#bar\{display:flex;align-items:center;gap:10px;padding:6px 14px;background:#e6a800;border-bottom:2px solid #b87d00;flex-shrink:0;flex-wrap:wrap\}\
+.logo\{font-size:13px;font-weight:bold;letter-spacing:3px;color:#111\}\
+.cg\{display:flex;align-items:center;gap:5px\}\
+.cl\{font-size:9px;color:#6a4800;text-transform:uppercase;letter-spacing:1px\}\
+select\{background:#fffbe8;color:#111;border:1px solid #b87d00;padding:3px 6px;font-size:11px;font-family:'Courier New',monospace;border-radius:3px;outline:none;cursor:pointer;max-width:130px\}\
+.ub\{background:#fffbe8;color:#111;border:1px solid #b87d00;padding:3px 10px;font-size:11px;font-family:'Courier New',monospace;border-radius:3px;cursor:pointer\}\
+.ub:hover\{background:#ffe566\}\
+#pbtn\{background:#111;color:#FFC300;border:none;padding:5px 14px;font-size:12px;font-family:'Courier New',monospace;border-radius:3px;cursor:pointer;margin-left:auto;font-weight:bold\}\
+#pbtn:disabled\{opacity:0.35;cursor:not-allowed\}\
+#pbtn.go\{background:#7a0000;color:#ff8899;animation:pu 1s infinite\}\
+@keyframes pu\{0%,100%\{opacity:1\}50%\{opacity:0.5\}\}\
+#wrap\{display:flex;flex:1;overflow:hidden\}\
+#cv-wrap\{flex:1;position:relative;cursor:grab\}\
+#cv-wrap:active\{cursor:grabbing\}\
+#cv\{position:absolute;inset:0;width:100%!important;height:100%!important;display:block\}\
+#hint\{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;color:#7a5500;background:#FFC30077;padding:2px 9px;border-radius:3px;pointer-events:none\}\
+/* VIEW MODE INDICATOR */\
+#view-badge\{position:absolute;top:10px;left:10px;background:#00000088;color:#FFC300;font-size:9px;padding:3px 9px;border-radius:3px;pointer-events:none;letter-spacing:2px;display:none\}\
+#view-badge.show\{display:block\}\
+#dz\{position:absolute;inset:0;border:2px dashed #33333866;display:flex;align-items:center;justify-content:center;font-size:16px;color:#333;pointer-events:none;opacity:0;transition:opacity .2s\}\
+#dz.show\{opacity:1\}\
+\
+/* SIDEBAR */\
+#sb\{width:210px;background:#dda000;border-left:2px solid #b87d00;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0\}\
+\
+/* \uc0\u9552 \u9552 \u9552  A1/A1mini SCREEN \u9552 \u9552 \u9552  */\
+#scr-a1\{background:#0a0a0f;border-bottom:2px solid #222;flex-shrink:0;display:none\}\
+/* Top bar with 4 columns separated by dividers */\
+.sa1-top\{display:grid;grid-template-columns:44px 1px 1fr 1px 80px 1px 60px;height:52px;border-bottom:1px solid #1a1a2a\}\
+.sa1-nav\{display:flex;flex-direction:column;align-items:center;justify-content:space-around;background:#0d0d14;cursor:pointer;padding:4px 0\}\
+.sa1-nav-ico\{font-size:13px;line-height:1\}\
+.sa1-nav-lbl\{font-size:6px;color:#555;letter-spacing:1px\}\
+.sa1-div\{background:#1a1a2a;width:1px\}\
+.sa1-preview\{display:flex;align-items:center;justify-content:center;background:#080810;position:relative\}\
+.sa1-preview canvas\{width:100%;height:100%\}\
+.sa1-preview-lbl\{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:6px;color:#333;white-space:nowrap\}\
+.sa1-temps\{display:flex;flex-direction:column;align-items:center;justify-content:space-around;background:#0d0d14;padding:4px 6px\}\
+.sa1-temp-row\{display:flex;align-items:center;gap:4px\}\
+.sa1-temp-ico\{font-size:8px\}\
+.sa1-temp-val\{font-size:10px;font-weight:bold;font-family:monospace\}\
+.sa1-settings\{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#080810;cursor:pointer;gap:3px\}\
+.sa1-settings-ico\{font-size:13px\}\
+.sa1-settings-lbl\{font-size:6px;color:#555;letter-spacing:1px\}\
+/* Status bar */\
+.sa1-status\{display:flex;align-items:center;background:#06060d;padding:5px 8px;gap:8px;border-bottom:1px solid #1a1a2a\}\
+.sa1-st-dot\{width:6px;height:6px;border-radius:50%;background:#333;flex-shrink:0\}\
+.sa1-st-dot.printing\{background:#00cc44;box-shadow:0 0 4px #00cc44\}\
+.sa1-st-dot.complete\{background:#00aaff\}\
+.sa1-st-txt\{font-size:8px;color:#555;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}\
+/* Progress bar row */\
+.sa1-prog\{padding:5px 8px;background:#04040a\}\
+.sa1-prog-bg\{height:6px;background:#111;border-radius:3px;overflow:hidden;border:1px solid #1a1a2a\}\
+.sa1-prog-fill\{height:100%;background:linear-gradient(90deg,#0055cc,#00aaff);width:0%;border-radius:3px;transition:width .15s\}\
+.sa1-prog-row\{display:flex;justify-content:space-between;margin-top:3px\}\
+.sa1-pct\{font-size:10px;color:#00aaff;font-weight:bold;font-family:monospace\}\
+.sa1-eta\{font-size:8px;color:#333\}\
+\
+/* \uc0\u9552 \u9552 \u9552  OTHER PRINTERS SCREEN (X1C/P1S/P1P/X1E/H2D) \u9552 \u9552 \u9552  */\
+#scr-enc\{background:#0a0a0f;border-bottom:2px solid #222;flex-shrink:0;display:none\}\
+.se-row\{display:flex;height:36px;align-items:stretch;border-bottom:1px solid #111\}\
+.se-btn\{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d0d14;cursor:pointer;padding:0 8px;gap:2px;border-right:1px solid #111;min-width:40px\}\
+.se-btn-ico\{font-size:12px\}\
+.se-btn-lbl\{font-size:6px;color:#444;letter-spacing:1px\}\
+.se-mid\{flex:1;display:flex;align-items:center;justify-content:space-around;background:#06060d;padding:0 6px\}\
+.se-temp\{text-align:center\}\
+.se-temp-lbl\{font-size:6px;color:#444\}\
+.se-temp-val\{font-size:11px;font-weight:bold;font-family:monospace\}\
+.se-status-row\{display:flex;align-items:center;background:#04040a;padding:4px 8px;gap:6px;border-bottom:1px solid #111\}\
+.se-dot\{width:5px;height:5px;border-radius:50%;background:#333;flex-shrink:0\}\
+.se-dot.on\{background:#00cc44;box-shadow:0 0 4px #00cc44\}\
+.se-stxt\{font-size:8px;color:#444;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}\
+.se-prog-wrap\{padding:4px 8px;background:#04040a\}\
+.se-pbg\{height:5px;background:#111;border-radius:3px;overflow:hidden\}\
+.se-pf\{height:100%;background:linear-gradient(90deg,#0055cc,#00aaff);width:0%;border-radius:3px;transition:width .15s\}\
+.se-prow\{display:flex;justify-content:space-between;margin-top:2px\}\
+.se-ppct\{font-size:9px;color:#00aaff;font-weight:bold;font-family:monospace\}\
+.se-peta\{font-size:7px;color:#333\}\
+\
+/* \uc0\u9552 \u9552 \u9552  SETTINGS MODAL \u9552 \u9552 \u9552  */\
+#settings-modal\{display:none;position:absolute;inset:0;background:#00000099;z-index:100;align-items:center;justify-content:center\}\
+#settings-modal.show\{display:flex\}\
+.settings-box\{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;width:260px;max-height:380px;overflow-y:auto\}\
+.settings-title\{font-size:12px;color:#FFC300;letter-spacing:2px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center\}\
+.settings-close\{cursor:pointer;color:#555;font-size:16px\}\
+.settings-close:hover\{color:#fff\}\
+.srow\{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:11px\}\
+.slbl\{color:#888\}\
+.sval\{color:#fff;font-weight:bold;font-family:monospace\}\
+.sctl\{display:flex;align-items:center;gap:4px\}\
+.sbtn\{background:#222;border:1px solid #444;color:#aaa;padding:2px 7px;font-size:12px;cursor:pointer;border-radius:3px;font-family:'Courier New',monospace\}\
+.sbtn:hover\{background:#333;color:#fff\}\
+.settings-sep\{height:1px;background:#333;margin:10px 0\}\
+.settings-section\{font-size:9px;color:#555;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px\}\
+.cal-btn\{width:100%;background:#111;border:1px solid #444;color:#FFC300;padding:5px;font-size:11px;cursor:pointer;border-radius:3px;font-family:'Courier New',monospace;margin-bottom:6px\}\
+.cal-btn:hover\{background:#222\}\
+select.s-select\{background:#111;color:#ddd;border:1px solid #333;padding:3px 6px;font-size:11px;border-radius:3px;font-family:'Courier New',monospace;outline:none\}\
+\
+/* Sidebar panels */\
+.pn\{padding:10px 12px;border-bottom:1px solid #b87d00\}\
+.pt\{font-size:9px;color:#5a3800;text-transform:uppercase;letter-spacing:2px;margin-bottom:7px;font-weight:bold\}\
+.sr\{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px\}\
+.sk\{color:#6a4800\}.sv\{color:#111;font-weight:bold\}\
+.sv.b\{color:#004466\}.sv.g\{color:#004400\}.sv.r\{color:#880000\}.sv.o\{color:#663300\}\
+#progbg\{height:4px;background:#b87d00;border-radius:2px;overflow:hidden;margin-top:7px\}\
+#progfill\{height:100%;background:#111;width:0%;border-radius:2px;transition:width .08s\}\
+#progtxt\{font-size:10px;color:#6a4800;margin-top:2px;text-align:right\}\
+.lv\{display:flex;flex-direction:column-reverse;gap:1px;max-height:40px;overflow:hidden;margin-top:4px\}\
+.lb\{height:3px;background:#b87d00;border-radius:1px\}.lb.d\{background:#111\}\
+.tr\{display:flex;align-items:center;gap:5px;margin-bottom:4px\}\
+.td\{width:6px;height:6px;border-radius:50%;flex-shrink:0\}\
+.tl\{font-size:10px;color:#6a4800;flex:1\}.tv\{font-size:11px;color:#111;font-weight:bold\}\
+#log\{flex:1;padding:7px 11px;overflow-y:auto;font-size:10px;line-height:1.75;min-height:60px\}\
+.le\{color:#6a4800\}.le.ok\{color:#003300\}.le.w\{color:#663300\}.le.i\{color:#003355\}\
+@keyframes bk\{0%,100%\{opacity:1\}50%\{opacity:0\}\}.cu\{animation:bk 1s infinite\}\
+</style>\
+</head>\
+<body>\
+\
+\
+<!-- MAKERWORLD PORTAL -->\
+<div id="portal-overlay">\
+  <div id="portal-topbar">\
+    <span id="portal-title">&#127757; MAKERWORLD</span>\
+    <span id="portal-url">makerworld.com</span>\
+    <button id="portal-close">&#x2715; Close</button>\
+  </div>\
+  <div id="portal-loading">Loading MakerWorld\'85</div>\
+  <iframe id="portal-frame" src="" onload="document.getElementById('portal-loading').style.display='none'" style="flex:1;border:none;width:100%"></iframe>\
+</div>\
+\
+<!-- BAMBU LAB APP -->\
+<div id="bambu-overlay">\
+  <div id="bambu-bar">\
+    <span id="bambu-title">&#x1F43C; BAMBU LAB</span>\
+    <span style="font-size:9px;color:#335566;font-family:'Courier New',monospace">Bambu Handy \'97 Cloud Dashboard</span>\
+    <button id="bambu-close">&#x2715; Close</button>\
+  </div>\
+  <div id="bambu-content">\
+    <div class="bambu-hero">\
+      <div class="bambu-hero-logo">&#x1F43C;</div>\
+      <div class="bambu-hero-text"><h1>Bambu Handy</h1><p>Monitor your printers, manage print jobs,<br>and browse the ecosystem.</p></div>\
+    </div>\
+    <div class="bambu-section-title">Overview</div>\
+    <div class="bambu-stats">\
+      <div class="bambu-stat"><div class="bambu-stat-val">247</div><div class="bambu-stat-lbl">Total Prints</div></div>\
+      <div class="bambu-stat"><div class="bambu-stat-val">182</div><div class="bambu-stat-lbl">Print Hours</div></div>\
+      <div class="bambu-stat"><div class="bambu-stat-val">3.2<span style="font-size:12px">kg</span></div><div class="bambu-stat-lbl">Filament Used</div></div>\
+      <div class="bambu-stat"><div class="bambu-stat-val">98<span style="font-size:12px">%</span></div><div class="bambu-stat-lbl">Success Rate</div></div>\
+    </div>\
+    <div class="bambu-section-title">My Printers</div>\
+    <div class="bambu-printer-list">\
+      <div class="bambu-printer-row"><div class="bambu-printer-icon">&#x1F5A8;</div><div class="bambu-printer-info"><div class="bambu-printer-name">X1 Carbon \'97 Studio</div><div class="bambu-printer-status">Last print: Benchy \'95 1h 24m</div></div><span class="bambu-printer-badge badge-online">&#9679; ONLINE</span></div>\
+      <div class="bambu-printer-row"><div class="bambu-printer-icon">&#x1F5A8;</div><div class="bambu-printer-info"><div class="bambu-printer-name">A1 Mini \'97 Desk</div><div class="bambu-printer-status">Idle \'95 Ready to print</div></div><span class="bambu-printer-badge badge-idle">&#9900; IDLE</span></div>\
+      <div class="bambu-printer-row"><div class="bambu-printer-icon">&#x1F5A8;</div><div class="bambu-printer-info"><div class="bambu-printer-name">P1S \'97 Workshop</div><div class="bambu-printer-status" id="bl-p1s-status">Printing\'85 34%</div></div><span class="bambu-printer-badge badge-online">&#9679; PRINTING</span></div>\
+    </div>\
+    <div class="bambu-section-title">Quick Actions</div>\
+    <div class="bambu-grid">\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F4C1;</div><div class="bambu-card-title">File Manager</div><div class="bambu-card-desc">Browse and manage files on your printers</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F3A8;</div><div class="bambu-card-title">Bambu Studio</div><div class="bambu-card-desc">Open slicer and prepare print files</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F4E6;</div><div class="bambu-card-title">Filament Store</div><div class="bambu-card-desc">Shop Bambu Lab filaments and accessories</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F527;</div><div class="bambu-card-title">Maintenance</div><div class="bambu-card-desc">Schedule and log printer maintenance</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F4CA;</div><div class="bambu-card-title">Analytics</div><div class="bambu-card-desc">View detailed print history and stats</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F514;</div><div class="bambu-card-title">Notifications</div><div class="bambu-card-desc">Print complete alerts and error warnings</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F310;</div><div class="bambu-card-title">Cloud Sync</div><div class="bambu-card-desc">Sync profiles and settings across devices</div></div>\
+      <div class="bambu-card"><div class="bambu-card-icon">&#x1F4AC;</div><div class="bambu-card-title">Community</div><div class="bambu-card-desc">Forums, tips, and help from other users</div></div>\
+    </div>\
+  </div>\
+</div>\
+<!-- LOGIN PAGE -->\
+<div id="login">\
+  <div id="login-box">\
+    <div id="login-logo">\uc0\u11041  BAMBU SIM</div>\
+    <div id="login-sub">3D Printer Simulator</div>\
+    <div id="login-err" id="login-err"></div>\
+    <input type="password" id="login-input" placeholder="Enter password" id="login-input-el">\
+    <button id="login-btn">UNLOCK</button>\
+  </div>\
+</div>\
+\
+<div id="bar">\
+  <span class="logo">\uc0\u11041  BAMBU SIM</span>\
+  <div class="cg"><span class="cl">Printer</span>\
+    <select id="sel-p">\
+      <option value="x1c">X1 Carbon</option><option value="p1s">P1S</option>\
+      <option value="p1p">P1P</option><option value="a1">A1</option>\
+      <option value="a1mini">A1 Mini</option><option value="x1e">X1E</option>\
+      <option value="h2d">H2D</option>\
+    </select>\
+  </div>\
+  <div class="cg"><span class="cl">Filament</span>\
+    <select id="sel-f">\
+      <option value="r_pla">Red PLA</option><option value="w_pla">White PLA</option>\
+      <option value="b_pla">Black PLA</option><option value="bl_pla">Blue PLA</option>\
+      <option value="g_pla">Green PLA</option><option value="y_pla">Yellow PLA</option>\
+      <option value="o_pla">Orange PLA</option><option value="p_pla">Purple PLA</option>\
+      <option value="pk_pla">Pink PLA</option><option value="gr_pla">Grey PLA</option>\
+      <option value="y_tpu">Yellow TPU</option><option value="r_tpu">Red TPU</option>\
+      <option value="b_tpu">Black TPU</option><option value="r_tri">Red Tritone PLA</option>\
+      <option value="b_tri">Blue Tritone PLA</option><option value="r_cf">Red PLA-CF</option>\
+      <option value="b_cf">Black PLA-CF</option><option value="b_petg">Black PETG</option>\
+      <option value="w_petg">White PETG</option><option value="r_abs">Red ABS</option>\
+      <option value="b_abs">Black ABS</option><option value="n_pa">Natural PA</option>\
+      <option value="b_pa">Black PA-CF</option><option value="b_pc">Black PC</option>\
+    </select>\
+  </div>\
+  <div class="cg">\
+    <label class="ub" for="fi">\uc0\u11014  STL/OBJ/3MF/STEP</label>\
+    <input type="file" id="fi" accept=".stl,.obj,.3mf,.step,.stp" style="display:none">\
+    <span id="fname" style="font-size:10px;color:#6a4800">no file</span>\
+  </div>\
+  <div class="cg" id="obj-btns" style="display:none">\
+    <button class="ub" id="btn-view3d">\uc0\u55357 \u56385  View 3D</button>\
+    <button class="ub" id="btn-table">\uc0\u55358 \u57013  On Table</button>\
+    <button class="ub" id="btn-printer" style="display:none">\uc0\u55357 \u56744  Printer</button>\
+    <button class="ub" id="btn-remove" style="color:#880000">\uc0\u10005  Remove</button>\
+  </div>\
+  <div class="cg" style="gap:6px;margin-left:4px"><button class="ub" id="btn-bambu" style="background:#0d1220;color:#00aaff;border-color:#00aaff55;font-weight:bold">&#x1F43C; Bambu Lab</button><button class="ub" id="btn-makerworld" style="background:#0d1220;color:#ff6622;border-color:#ff662255;font-weight:bold">&#127757; MakerWorld</button></div>\
+  <button id="pbtn" disabled>\uc0\u9654  START PRINT</button>\
+</div>\
+\
+<div id="wrap">\
+  <div id="cv-wrap">\
+    <canvas id="cv"></canvas>\
+    <div id="view-badge">MODEL VIEW</div>\
+    <div id="dz">DROP FILE HERE</div>\
+    <div id="hint">drag\'b7orbit &nbsp; scroll\'b7zoom &nbsp; right-drag\'b7pan</div>\
+  </div>\
+\
+  <div id="sb">\
+    <!-- A1/A1mini screen -->\
+    <div id="scr-a1">\
+      <div class="sa1-top">\
+        <div class="sa1-nav" onclick="showSettings()">\
+          <div class="sa1-nav-ico">\uc0\u55356 \u57312 </div>\
+          <div class="sa1-nav-lbl">HOME</div>\
+          <div style="width:1px;height:1px"></div>\
+          <div class="sa1-nav-ico">\uc0\u9881 \u65039 </div>\
+          <div class="sa1-nav-lbl">SETTINGS</div>\
+        </div>\
+        <div class="sa1-div"></div>\
+        <div class="sa1-preview">\
+          <canvas id="a1-preview-cv" width="100" height="48"></canvas>\
+          <div class="sa1-preview-lbl" id="a1-prev-lbl">No file</div>\
+        </div>\
+        <div class="sa1-div"></div>\
+        <div class="sa1-temps">\
+          <div class="sa1-temp-row">\
+            <span class="sa1-temp-ico">\uc0\u55357 \u57039 </span>\
+            <span class="sa1-temp-val" id="a1-bed" style="color:#ff8800">20\'b0</span>\
+          </div>\
+          <div style="height:1px;background:#1a1a2a;width:100%"></div>\
+          <div class="sa1-temp-row">\
+            <span class="sa1-temp-ico">\uc0\u55356 \u57121 </span>\
+            <span class="sa1-temp-val" id="a1-noz" style="color:#ff4444">20\'b0</span>\
+          </div>\
+        </div>\
+        <div class="sa1-div"></div>\
+        <div class="sa1-settings" onclick="showSettings()">\
+          <div class="sa1-settings-ico">\uc0\u9881 \u65039 </div>\
+          <div class="sa1-settings-lbl">SETTINGS</div>\
+        </div>\
+      </div>\
+      <div class="sa1-status">\
+        <div class="sa1-st-dot" id="a1-dot"></div>\
+        <div class="sa1-st-txt" id="a1-stxt">IDLE</div>\
+      </div>\
+      <div class="sa1-prog">\
+        <div class="sa1-prog-bg"><div class="sa1-prog-fill" id="a1-pf"></div></div>\
+        <div class="sa1-prog-row">\
+          <span class="sa1-pct" id="a1-pct">0%</span>\
+          <span class="sa1-eta" id="a1-eta">ETA --:--</span>\
+        </div>\
+      </div>\
+    </div>\
+\
+    <!-- Enclosed/other screen -->\
+    <div id="scr-enc">\
+      <div class="se-row">\
+        <div class="se-btn" onclick="showSettings()">\
+          <div class="se-btn-ico">\uc0\u55356 \u57312 </div>\
+          <div class="se-btn-lbl">HOME</div>\
+          <div class="se-btn-ico">\uc0\u9881 \u65039 </div>\
+          <div class="se-btn-lbl">SETTINGS</div>\
+        </div>\
+        <div class="se-mid">\
+          <div class="se-temp"><div class="se-temp-lbl">BED</div><div class="se-temp-val" id="e-bed" style="color:#ff8800">20\'b0C</div></div>\
+          <div style="width:1px;height:28px;background:#1a1a2a"></div>\
+          <div class="se-temp"><div class="se-temp-lbl">NOZZLE</div><div class="se-temp-val" id="e-noz" style="color:#ff4444">20\'b0C</div></div>\
+        </div>\
+      </div>\
+      <div class="se-status-row">\
+        <div class="se-dot" id="e-dot"></div>\
+        <div class="se-stxt" id="e-stxt">IDLE</div>\
+      </div>\
+      <div class="se-prog-wrap">\
+        <div class="se-pbg"><div class="se-pf" id="e-pf"></div></div>\
+        <div class="se-prow"><span class="se-ppct" id="e-pct">0%</span><span class="se-peta" id="e-eta">ETA --:--</span></div>\
+      </div>\
+    </div>\
+\
+    <!-- Status -->\
+    <div class="pn">\
+      <div class="pt">Status</div>\
+      <div class="sr"><span class="sk">Printer</span><span class="sv b" id="s-mdl">X1 Carbon</span></div>\
+      <div class="sr"><span class="sk">Status</span><span class="sv g" id="s-st">IDLE</span></div>\
+      <div class="sr"><span class="sk">Layer</span><span class="sv" id="s-ly">\'97</span></div>\
+      <div class="sr"><span class="sk">Speed</span><span class="sv" id="s-sp">\'97</span></div>\
+      <div id="progbg"><div id="progfill"></div></div>\
+      <div id="progtxt">0%</div>\
+      <div class="lv" id="lv"></div>\
+    </div>\
+    <div class="pn">\
+      <div class="pt">Temperatures</div>\
+      <div class="tr"><div class="td" style="background:#cc2200"></div><span class="tl">Nozzle</span><span class="tv" id="t-n">20\'b0C</span></div>\
+      <div class="tr"><div class="td" style="background:#cc6600"></div><span class="tl">Bed</span><span class="tv" id="t-b">20\'b0C</span></div>\
+      <div class="tr"><div class="td" style="background:#0055bb"></div><span class="tl">Chamber</span><span class="tv" id="t-c">20\'b0C</span></div>\
+    </div>\
+    <div class="pn">\
+      <div class="pt">Filament</div>\
+      <div class="sr"><span class="sk">Type</span><span class="sv" id="s-fil"><span id="fdot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#cc2222;vertical-align:middle;margin-right:3px"></span>Red PLA</span></div>\
+      <div class="sr"><span class="sk">Nozzle T</span><span class="sv" id="s-ft">215\'b0C</span></div>\
+      <div class="sr"><span class="sk">Used</span><span class="sv" id="s-fu">0.0m</span></div>\
+    </div>\
+    <div class="pn">\
+      <div class="pt">Model</div>\
+      <div class="sr"><span class="sk">File</span><span class="sv" id="s-f" style="font-size:9px;max-width:100px;overflow:hidden;text-overflow:ellipsis">demo</span></div>\
+      <div class="sr"><span class="sk">Layers</span><span class="sv" id="s-la">\'97</span></div>\
+      <div class="sr"><span class="sk">Est.</span><span class="sv" id="s-ti">\'97</span></div>\
+    </div>\
+    <div id="log">\
+      <div class="le i">> BAMBU SIM v6.0<span class="cu">_</span></div>\
+      <div class="le">> Ready</div>\
+    </div>\
+  </div>\
+</div>\
+\
+<!-- SETTINGS MODAL -->\
+<div id="settings-modal">\
+  <div class="settings-box">\
+    <div class="settings-title">\
+      <span>\uc0\u9881  SETTINGS</span>\
+      <span class="settings-close" onclick="hideSettings()">\uc0\u10005 </span>\
+    </div>\
+    <div class="settings-section">Temperatures</div>\
+    <div class="srow">\
+      <span class="slbl">Nozzle Target</span>\
+      <div class="sctl">\
+        <button class="sbtn" onclick="adjTemp('n',-5)">\uc0\u8722 </button>\
+        <span class="sval" id="set-nt">215\'b0C</span>\
+        <button class="sbtn" onclick="adjTemp('n',5)">+</button>\
+      </div>\
+    </div>\
+    <div class="srow">\
+      <span class="slbl">Bed Target</span>\
+      <div class="sctl">\
+        <button class="sbtn" onclick="adjTemp('b',-5)">\uc0\u8722 </button>\
+        <span class="sval" id="set-bt">60\'b0C</span>\
+        <button class="sbtn" onclick="adjTemp('b',5)">+</button>\
+      </div>\
+    </div>\
+    <div class="settings-sep"></div>\
+    <div class="settings-section">Nozzle Type</div>\
+    <div class="srow">\
+      <span class="slbl">Diameter</span>\
+      <select class="s-select" id="set-noz">\
+        <option value="0.4">0.4mm (Standard)</option>\
+        <option value="0.2">0.2mm (Fine)</option>\
+        <option value="0.6">0.6mm (Draft)</option>\
+        <option value="0.8">0.8mm (Speed)</option>\
+      </select>\
+    </div>\
+    <div class="settings-sep"></div>\
+    <div class="settings-section">Calibration</div>\
+    <button class="cal-btn" onclick="triggerCal('full')">\uc0\u9654  Full Calibration</button>\
+    <button class="cal-btn" onclick="triggerCal('bed')">\uc0\u9654  Bed Levelling Only</button>\
+    <button class="cal-btn" onclick="triggerCal('zoffset')">\uc0\u9654  Z-Offset Probe</button>\
+    <button class="cal-btn" onclick="triggerCal('vibe')">\uc0\u9654  Vibration Compensation</button>\
+  </div>\
+</div>\
+\
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>\
+<script>\
+\
+// \uc0\u9472 \u9472  LOGIN \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \u9472 \
+function doLogin()\{\
+  var pw=document.getElementById('login-input').value;\
+  if(pw==='1681681688')\{\
+    document.getElementById('login').style.display='none';\
+  \} else \{\
+    var err=document.getElementById('login-err');\
+    err.textContent='Incorrect password';\
+    document.getElementById('login-input').value='';\
+    document.getElementById('login-input').style.borderColor='#cc0000';\
+    setTimeout(function()\{err.textContent='';document.getElementById('login-input').style.borderColor='#b87d00';\},1800);\
+  \}\
+\}\
+document.addEventListener('DOMContentLoaded',function()\{\
+  var inp=document.getElementById('login-input');\
+  var btn=document.getElementById('login-btn');\
+  if(inp)\{inp.addEventListener('keydown',function(e)\{if(e.key==='Enter')doLogin();\});\}\
+  if(btn)\{btn.addEventListener('click',doLogin);\}\
+\});\
+\
+// \uc0\u9552 \u9552  DATA \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var PR=\{\
+  x1c:\{name:'X1 Carbon',bW:256,bD:256,H:256,enc:true, ams:true, nT:220,bT:65,ch:45,mot:'cxy'\},\
+  p1s:\{name:'P1S',      bW:256,bD:256,H:256,enc:true, ams:true, nT:220,bT:65,ch:45,mot:'bs_enc'\},\
+  p1p:\{name:'P1P',      bW:256,bD:256,H:256,enc:false,ams:false,nT:220,bT:65,ch:0, mot:'bs_open'\},\
+  a1: \{name:'A1',       bW:256,bD:256,H:270,enc:false,ams:false,nT:220,bT:55,ch:0, mot:'bs_open'\},\
+  a1mini:\{name:'A1 Mini',bW:180,bD:180,H:220,enc:false,ams:false,nT:220,bT:55,ch:0,mot:'bs_open'\},\
+  x1e:\{name:'X1E',      bW:256,bD:256,H:256,enc:true, ams:true, nT:300,bT:110,ch:65,mot:'cxy'\},\
+  h2d:\{name:'H2D',      bW:350,bD:320,H:350,enc:true, ams:true, nT:300,bT:110,ch:65,mot:'cxy'\}\
+\};\
+var FL=\{\
+  r_pla:\{n:'Red PLA',c:'#cc2222',h:0xcc2222,nt:215,bt:60,m:'PLA'\},\
+  w_pla:\{n:'White PLA',c:'#eeeeee',h:0xeeeeee,nt:215,bt:60,m:'PLA'\},\
+  b_pla:\{n:'Black PLA',c:'#222222',h:0x222222,nt:215,bt:60,m:'PLA'\},\
+  bl_pla:\{n:'Blue PLA',c:'#2255cc',h:0x2255cc,nt:215,bt:60,m:'PLA'\},\
+  g_pla:\{n:'Green PLA',c:'#228822',h:0x228822,nt:215,bt:60,m:'PLA'\},\
+  y_pla:\{n:'Yellow PLA',c:'#ddcc00',h:0xddcc00,nt:215,bt:60,m:'PLA'\},\
+  o_pla:\{n:'Orange PLA',c:'#ee6600',h:0xee6600,nt:215,bt:60,m:'PLA'\},\
+  p_pla:\{n:'Purple PLA',c:'#8822cc',h:0x8822cc,nt:215,bt:60,m:'PLA'\},\
+  pk_pla:\{n:'Pink PLA',c:'#ee44aa',h:0xee44aa,nt:215,bt:60,m:'PLA'\},\
+  gr_pla:\{n:'Grey PLA',c:'#888888',h:0x888888,nt:215,bt:60,m:'PLA'\},\
+  y_tpu:\{n:'Yellow TPU',c:'#ccaa00',h:0xccaa00,nt:230,bt:30,m:'TPU'\},\
+  r_tpu:\{n:'Red TPU',c:'#cc2222',h:0xcc2222,nt:230,bt:30,m:'TPU'\},\
+  b_tpu:\{n:'Black TPU',c:'#222222',h:0x222222,nt:230,bt:30,m:'TPU'\},\
+  r_tri:\{n:'Red Tritone PLA',c:'#cc4400',h:0xcc4400,nt:220,bt:65,m:'PLA-CF'\},\
+  b_tri:\{n:'Blue Tritone PLA',c:'#2244cc',h:0x2244cc,nt:220,bt:65,m:'PLA-CF'\},\
+  r_cf:\{n:'Red PLA-CF',c:'#aa1111',h:0xaa1111,nt:220,bt:65,m:'PLA-CF'\},\
+  b_cf:\{n:'Black PLA-CF',c:'#111111',h:0x111111,nt:220,bt:65,m:'PLA-CF'\},\
+  b_petg:\{n:'Black PETG',c:'#111111',h:0x111111,nt:235,bt:70,m:'PETG'\},\
+  w_petg:\{n:'White PETG',c:'#eeeeee',h:0xeeeeee,nt:235,bt:70,m:'PETG'\},\
+  r_abs:\{n:'Red ABS',c:'#cc2222',h:0xcc2222,nt:240,bt:80,m:'ABS'\},\
+  b_abs:\{n:'Black ABS',c:'#111111',h:0x111111,nt:240,bt:80,m:'ABS'\},\
+  n_pa:\{n:'Natural PA',c:'#e8ddc0',h:0xe8ddc0,nt:260,bt:80,m:'PA'\},\
+  b_pa:\{n:'Black PA-CF',c:'#111111',h:0x111111,nt:260,bt:80,m:'PA-CF'\},\
+  b_pc:\{n:'Black PC',c:'#111111',h:0x111111,nt:260,bt:100,m:'PC'\}\
+\};\
+\
+// \uc0\u9552 \u9552  RENDERER \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var cvEl=document.getElementById('cv'),cvWrap=document.getElementById('cv-wrap');\
+var renderer=new THREE.WebGLRenderer(\{canvas:cvEl,antialias:true\});\
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));\
+renderer.shadowMap.enabled=true;\
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;\
+renderer.setClearColor(0xFFC300);\
+renderer.localClippingEnabled=true;\
+\
+var scene=new THREE.Scene();\
+var cam=new THREE.PerspectiveCamera(38,1,0.5,2000);\
+\
+var aL=new THREE.AmbientLight(0xfff8e8,0.6); scene.add(aL);\
+var sunL=new THREE.DirectionalLight(0xffffff,1.3);\
+sunL.position.set(100,250,150); sunL.castShadow=true;\
+sunL.shadow.mapSize.width=sunL.shadow.mapSize.height=2048;\
+sunL.shadow.camera.near=1; sunL.shadow.camera.far=800;\
+sunL.shadow.camera.left=sunL.shadow.camera.bottom=-300;\
+sunL.shadow.camera.right=sunL.shadow.camera.top=300;\
+scene.add(sunL);\
+var fillL=new THREE.DirectionalLight(0xffeebb,0.3);\
+fillL.position.set(-100,80,-100); scene.add(fillL);\
+var nglow=new THREE.PointLight(0xff6600,0,120); scene.add(nglow);\
+\
+var floorM=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.ShadowMaterial(\{opacity:0.1\}));\
+floorM.rotation.x=-Math.PI/2; floorM.position.y=-2; floorM.receiveShadow=true; scene.add(floorM);\
+\
+// \uc0\u9552 \u9552  MESH HELPERS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var PG=new THREE.Group(); scene.add(PG);\
+function M(col,met,rou,emi,eI)\{\
+  var m=new THREE.MeshStandardMaterial(\{color:col,metalness:met||0,roughness:rou||0.5\});\
+  if(emi!==undefined)\{m.emissive=new THREE.Color(emi);m.emissiveIntensity=eI||1;\}return m;\
+\}\
+function B(w,h,d,mat,x,y,z,par)\{\
+  var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);\
+  o.position.set(x||0,y||0,z||0); o.castShadow=true; o.receiveShadow=true;\
+  (par||PG).add(o); return o;\
+\}\
+function C(rt,rb,h,seg,mat,x,y,z,par)\{\
+  var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);\
+  o.position.set(x||0,y||0,z||0); o.castShadow=true; (par||PG).add(o); return o;\
+\}\
+function GL(pts,col,par)\{\
+  (par||PG).add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),\
+    new THREE.LineBasicMaterial(\{color:col||0x222233,transparent:true,opacity:0.5\})));\
+\}\
+\
+// \uc0\u9552 \u9552  PRINTER BUILDER \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var AP=\{\};\
+function buildPrinter(key)\{\
+  while(PG.children.length)PG.remove(PG.children[0]);\
+  AP=\{\};\
+  var p=PR[key], W=p.bW, D=p.bD, H=p.H, hw=W/2, hd=D/2;\
+  var mBd=M(0x1c1c1e,0.55,0.45), mDk=M(0x141416,0.65,0.35), mRl=M(0x8a8a92,0.85,0.15);\
+  var mSl=M(0xb0b0b8,0.9,0.1), mBed=M(0x1a1a1e,0.1,0.9), mBdT=M(0x2a2a32,0.05,0.95);\
+  var mHt=M(0x303038,0.55,0.4), mNz=M(0xcccccc,0.9,0.08);\
+  var mLED=M(0x99eeff,0,1,0x99eeff,2.5), mScr=M(0x001833,0.1,0.8,0x003399,0.8);\
+  var mAcc=M(0x00aadd,0.75,0.25,0x0088cc,0.4);\
+  if(p.mot==='cxy') bCoreXY(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc);\
+  else if(p.mot==='bs_enc') bBSEnc(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc);\
+  else bBSOpen(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc);\
+  AP.key=key; AP.W=W; AP.D=D; AP.H=H; AP.mot=p.mot;\
+  // Show correct screen\
+  var isA1=(key==='a1'||key==='a1mini');\
+  document.getElementById('scr-a1').style.display=isA1?'block':'none';\
+  document.getElementById('scr-enc').style.display=isA1?'none':'block';\
+  var md=Math.max(W,D,H);\
+  radius=md*2.4; panY=H*0.38; phi=0.65; theta=0.36; updateCam();\
+\}\
+\
+function bHead(parent,mHt,mSl,mNz,mLED)\{\
+  // nozzle tip at local Y=-28\
+  B(26,18,22,mHt,0,0,0,parent);\
+  B(22,14,5,M(0x1a1a22,0.4,0.6),0,-1,-13,parent);\
+  C(8,8,4,20,M(0x2a2a32,0.5,0.5),0,-1,-15,parent);\
+  C(5,5,4.5,20,M(0x0a0a12,0.2,0.95),0,-1,-15,parent);\
+  for(var i=0;i<5;i++)B(14,2,4,M(0x909098,0.8,0.2),0,5-i*3,7,parent);\
+  B(11,12,10,M(0x404048,0.7,0.3),0,-11,5,parent);\
+  C(1.5,3,12,8,mNz,0,-22,5,parent);\
+  B(5,9,10,M(0x222228,0.4,0.6),-15,-8,3,parent);\
+  B(5,9,10,M(0x222228,0.4,0.6),15,-8,3,parent);\
+  B(3,3,1,mLED,9,7,-11,parent);\
+  B(30,9,9,M(0x303038,0.6,0.35),0,9,0,parent);\
+\}\
+\
+function bGrid(W,D,y,par)\{\
+  for(var x=-W/2;x<=W/2;x+=20)GL([new THREE.Vector3(x,y,-D/2),new THREE.Vector3(x,y,D/2)],0x222233,par);\
+  for(var z=-D/2;z<=D/2;z+=20)GL([new THREE.Vector3(-W/2,y,z),new THREE.Vector3(W/2,y,z)],0x222233,par);\
+\}\
+\
+function bAMS(x,y,z)\{\
+  B(210,55,70,M(0x141416,0.65,0.35),x,y+27,z);\
+  B(206,3,66,M(0x222228,0.3,0.7),x,y+56,z);\
+  var sc=[0xcc2222,0xccaa00,0x2266cc,0x22aa55];\
+  for(var i=0;i<4;i++)\{var sx=x-75+(i+0.5)*52.5;B(49,45,60,M(0x181820,0.2,0.9),sx,y+27,z);var sp=C(15,15,24,24,M(sc[i],0.1,0.8),sx,y+27,z);sp.rotation.z=Math.PI/2;C(5,5,26,12,M(0x101018,0.3,0.8),sx,y+27,z).rotation.z=Math.PI/2;\}\
+\}\
+\
+function bSpool(x,y,z,fh)\{\
+  B(40,4,4,M(0x303038,0.7,0.3),x-20,y,z); B(4,46,4,M(0x303038,0.7,0.3),x,y+21,z);\
+  C(2,2,36,8,M(0x909098,0.8,0.2),x,y+45,z);\
+  var lf=C(40,40,5,32,M(0xc8c8d0,0.1,0.8),x-16,y+45,z);lf.rotation.z=Math.PI/2;\
+  var rf=C(40,40,5,32,M(0xc8c8d0,0.1,0.8),x+16,y+45,z);rf.rotation.z=Math.PI/2;\
+  C(30,30,26,32,M(fh,0.05,0.85),x,y+45,z).rotation.z=Math.PI/2;\
+  C(12,12,34,16,M(0x505058,0.3,0.7),x,y+45,z).rotation.z=Math.PI/2;\
+\}\
+\
+// CoreXY \'97 bed FIXED, X-beam slides Z, head slides X\
+function bCoreXY(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc)\{\
+  var T=5;\
+  B(W+T*2,H,T,mBd,0,H/2,hd+T/2);B(T,H,D+T*2,mBd,-(hw+T/2),H/2,0);B(T,H,D+T*2,mBd,hw+T/2,H/2,0);\
+  B(W+T*2,T,D+T*2,mBd,0,H+T/2,0);B(W+T*2,T,D+T*2,mDk,0,-T/2,0);\
+  B(W+T*2,T,T,mBd,0,H+T/2,-(hd+T/2));B(T,H,T,mBd,-(hw+T/2),H/2,-(hd+T/2));B(T,H,T,mBd,hw+T/2,H/2,-(hd+T/2));B(W+T*2,T,T,mDk,0,-T/2,-(hd+T/2));\
+  B(32,5,4,M(0x606068,0.8,0.2),0,H/2,-(hd+T+1));\
+  B(W-20,3,3,mLED,0,H-3,-(hd-5));\
+  B(T+2,52,72,M(0x101012,0.5,0.5),hw+T/2-0.5,H-58,-(hd*0.1));B(T+3,46,66,mScr,hw+T/2+0.5,H-58,-(hd*0.1));\
+  B(5,H-T*2,5,mRl,-(hw-10),H/2,hd-12);B(5,H-T*2,5,mRl,hw-10,H/2,hd-12);\
+  // Gantry Y = top\
+  var gY=H-30;\
+  // Fixed bed \'97 surface at nozzle tip level\
+  var nTipY=gY-28, bgY=nTipY-3;\
+  var bg=new THREE.Group(); bg.position.set(0,bgY,0); PG.add(bg); AP.bedGroup=bg; AP.bedSurfY=nTipY;\
+  B(W-20,5,D-20,mBed,0,0,0,bg);B(W-24,1,D-24,mBdT,0,3,0,bg);bGrid(W-24,D-24,3.6,bg);\
+  B(8,bgY,8,mDk,-(hw-14),-bgY/2,hd-14);B(8,bgY,8,mDk,hw-14,-bgY/2,hd-14);\
+  AP.bedMoves=false;\
+  B(6,6,D-10,mRl,-(hw-14),gY,0);B(6,6,D-10,mRl,hw-14,gY,0);\
+  // X beam (slides Z)\
+  var xb=new THREE.Group(); xb.position.set(0,gY,0); PG.add(xb); AP.xBeam=xb; AP.xBeamRange=(D-30)/2;\
+  B(W-24,7,7,mRl,0,0,0,xb);B(14,13,13,M(0x303038,0.7,0.3),-(hw-14),0,0,xb);B(14,13,13,M(0x303038,0.7,0.3),hw-14,0,0,xb);\
+  var hg=new THREE.Group(); hg.position.set(0,gY,0); PG.add(hg); AP.head=hg; AP.gantryY=gY; AP.headRange=(W-40)/2;\
+  bHead(hg,mHt,mSl,mNz,mLED);\
+  if(p.ams)bAMS(0,H+T+16,0);\
+\}\
+\
+// P1S \'97 enclosed, BED slides Z (front/back), head slides X\
+function bBSEnc(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc)\{\
+  var T=5;\
+  B(W+T*2,H,T,mBd,0,H/2,hd+T/2);B(T,H,D+T*2,mBd,-(hw+T/2),H/2,0);B(T,H,D+T*2,mBd,hw+T/2,H/2,0);\
+  B(W+T*2,T,D+T*2,mBd,0,H+T/2,0);B(W+T*2,T,D+T*2,mDk,0,-T/2,0);\
+  B(W+T*2,T,T,mBd,0,H+T/2,-(hd+T/2));B(T,H,T,mBd,-(hw+T/2),H/2,-(hd+T/2));B(T,H,T,mBd,hw+T/2,H/2,-(hd+T/2));B(W+T*2,T,T,mDk,0,-T/2,-(hd+T/2));\
+  B(32,5,4,M(0x606068,0.8,0.2),0,H/2,-(hd+T+1));\
+  B(W-20,3,3,mLED,0,H-3,-(hd-5));\
+  B(T+2,52,72,M(0x101012,0.5,0.5),hw+T/2-0.5,H-58,-(hd*0.1));B(T+3,46,66,mScr,hw+T/2+0.5,H-58,-(hd*0.1));\
+  B(5,H-T*2,5,mRl,-(hw-10),H/2,0);B(5,H-T*2,5,mRl,hw-10,H/2,0);\
+  var gY=H-28, nTipY=gY-28, bgY=nTipY-3;\
+  var bedRange=Math.min((D-30)/2,D/2-22);\
+  var bg=new THREE.Group(); bg.position.set(0,bgY,0); PG.add(bg); AP.bedGroup=bg; AP.bedSurfY=nTipY; AP.bedGroupRange=bedRange;\
+  B(W-20,5,D-20,mBed,0,0,0,bg);B(W-24,1,D-24,mBdT,0,3,0,bg);bGrid(W-24,D-24,3.6,bg);\
+  B(14,10,12,M(0x303038,0.7,0.3),-(hw-10),0,0,bg);B(14,10,12,M(0x303038,0.7,0.3),hw-10,0,0,bg);\
+  B(5,5,D,mRl,-(hw-10),bgY,0);B(5,5,D,mRl,hw-10,bgY,0);\
+  AP.bedMoves=true;\
+  B(W-10,7,7,mRl,0,gY,0);B(14,14,14,M(0x303038,0.7,0.3),-(hw-12),gY,0);B(14,14,14,M(0x303038,0.7,0.3),hw-12,gY,0);\
+  var hg=new THREE.Group(); hg.position.set(0,gY,0); PG.add(hg); AP.head=hg; AP.gantryY=gY; AP.headRange=(W-40)/2;\
+  bHead(hg,mHt,mSl,mNz,mLED);\
+  if(p.ams)bAMS(0,H+T+16,0);\
+\}\
+\
+// A1/P1P \'97 open frame, BED slides Z, head slides X on gantry\
+// KEY FIX: gantry also moves UP as print progresses (raises to stay at print height)\
+function bBSOpen(p,W,D,H,hw,hd,mBd,mDk,mRl,mSl,mBed,mBdT,mHt,mNz,mLED,mScr,mAcc)\{\
+  var PW=9,PD=9;\
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(s)\{\
+    var px=s[0]*(hw+PW/2),pz=s[1]*(hd+PD/2);\
+    B(PW,H,PD,mBd,px,H/2,pz);B(2,H,1,M(0x00bbdd,0.7,0.3,0x0099bb,0.3),px-s[0]*(PW/2+0.5),H/2,pz);\
+  \});\
+  B(W+PW*2+2,5,PD,mBd,0,H,-(hd+PD/2));B(W+PW*2+2,5,PD,mBd,0,H,hd+PD/2);\
+  B(PW,5,D+PD*2,mBd,-(hw+PW/2),H,0);B(PW,5,D+PD*2,mBd,hw+PW/2,H,0);\
+  B(W+PW*2+2,5,PD,mDk,0,2,-(hd+PD/2));B(W+PW*2+2,5,PD,mDk,0,2,hd+PD/2);\
+  B(PW,5,D+PD*2,mDk,-(hw+PW/2),2,0);B(PW,5,D+PD*2,mDk,hw+PW/2,2,0);\
+  B(W+8,3,3,mLED,0,H+5,-(hd+PD/2));\
+  B(PW+2,46,60,M(0x101012,0.5,0.5),hw+PW/2+0.5,H-44,-(hd+PD/2));\
+  B(PW+3,40,54,M(0x001833,0.1,0.8,0x003399,0.8),hw+PW/2+1,H-44,-(hd+PD/2));\
+\
+  // Y rods (bed rides on these)\
+  var rodY=14;\
+  B(5,5,D+PD*2+10,mSl,-(hw-10),rodY,0);B(5,5,D+PD*2+10,mSl,hw-10,rodY,0);\
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(s)\{B(16,8,16,M(0x303038,0.6,0.4),s[0]*(hw-10),rodY,s[1]*(hd+PD/2));\});\
+\
+  // GANTRY starts LOW and moves UP as print progresses\
+  // At start of print: gantry at gantryMin so nozzle is at bed surface\
+  // As print grows: gantry rises by printProgress*modelHeight\
+  var gantryMin=rodY+14+28; // so nozzle tip (gantryY-28) = rodY+14 = bed surface\
+  var gantryMax=H-22;\
+  AP.gantryMin=gantryMin; AP.gantryMax=gantryMax;\
+  AP.bedSurfY=rodY+14; // world Y of bed surface (nozzle tip at home)\
+\
+  // Bed group (slides Z, Y stays fixed at rodY)\
+  var bgY=rodY;\
+  var bg=new THREE.Group(); bg.position.set(0,bgY,0); PG.add(bg); AP.bedGroup=bg; AP.bedGroupRange=D/2*0.6;\
+  B(W-14,7,D-14,mBed,0,0,0,bg);B(W-18,1,D-18,mBdT,0,4,0,bg);bGrid(W-18,D-18,4.6,bg);\
+  B(18,10,22,M(0x303038,0.7,0.3),-(hw-10),0,0,bg);B(18,10,22,M(0x303038,0.7,0.3),hw-10,0,0,bg);\
+  AP.bedMoves=true;\
+\
+  // GANTRY GROUP (moves up during print)\
+  var gg=new THREE.Group(); gg.position.set(0,gantryMin,0); PG.add(gg); AP.gantryGroup=gg;\
+  B(W+PW*2,7,7,mRl,0,0,0,gg);\
+  B(16,16,16,M(0x303038,0.7,0.3),-(hw+PW/2),0,0,gg);B(16,16,16,M(0x303038,0.7,0.3),hw+PW/2,0,0,gg);\
+  // Vertical Z leadscrews\
+  B(5,H-32,5,mRl,-(hw+PW/2),-(gantryMin-8)/2,0,gg);B(5,H-32,5,mRl,hw+PW/2,-(gantryMin-8)/2,0,gg);\
+\
+  // HEAD on gantry\
+  var hg=new THREE.Group(); hg.position.set(0,0,0); gg.add(hg); AP.head=hg; AP.headRange=W/2*0.75;\
+  bHead(hg,mHt,mSl,mNz,mLED);\
+  AP.gantryY=gantryMin; // will be updated during print\
+\
+  bSpool(hw+PW/2+22,H*0.52,hd+PD/2-6,curFil.h);\
+\}\
+\
+// \uc0\u9552 \u9552  CAMERA \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var drag=false,rDrag=false,pm=\{x:0,y:0\};\
+var phi=0.65,theta=0.36,radius=600,panX=0,panY=80;\
+function updateCam()\{cam.position.x=panX+radius*Math.sin(phi)*Math.cos(theta);cam.position.y=panY+radius*Math.sin(theta);cam.position.z=radius*Math.cos(phi);cam.lookAt(panX,panY,0);\}\
+updateCam();\
+cvEl.addEventListener('mousedown',function(e)\{e.preventDefault();drag=true;rDrag=e.button===2;pm=\{x:e.clientX,y:e.clientY\};\});\
+cvEl.addEventListener('contextmenu',function(e)\{e.preventDefault();\});\
+window.addEventListener('mouseup',function()\{drag=false;\});\
+window.addEventListener('mousemove',function(e)\{if(!drag)return;var dx=e.clientX-pm.x,dy=e.clientY-pm.y;pm=\{x:e.clientX,y:e.clientY\};if(rDrag)\{panX-=dx*0.25;panY+=dy*0.25;\}else\{phi-=dx*0.006;theta=Math.max(0.04,Math.min(Math.PI/2-0.04,theta-dy*0.006));\}updateCam();\});\
+cvEl.addEventListener('wheel',function(e)\{radius=Math.max(80,Math.min(1400,radius+e.deltaY*0.5));updateCam();e.preventDefault();\},\{passive:false\});\
+// Touch orbit\
+var t0=null;\
+cvEl.addEventListener('touchstart',function(e)\{e.preventDefault();if(e.touches.length===1)\{drag=true;rDrag=false;t0=\{x:e.touches[0].clientX,y:e.touches[0].clientY\};pm=t0;\}\},\{passive:false\});\
+cvEl.addEventListener('touchmove',function(e)\{e.preventDefault();if(!drag||!e.touches.length)return;var dx=e.touches[0].clientX-pm.x,dy=e.touches[0].clientY-pm.y;pm=\{x:e.touches[0].clientX,y:e.touches[0].clientY\};phi-=dx*0.006;theta=Math.max(0.04,Math.min(Math.PI/2-0.04,theta-dy*0.006));updateCam();\},\{passive:false\});\
+cvEl.addEventListener('touchend',function()\{drag=false;\});\
+function resize()\{var w=cvWrap.clientWidth,h=cvWrap.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();\}\
+resize(); window.addEventListener('resize',resize);\
+\
+// \uc0\u9552 \u9552  FILE PARSERS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function parseSTL(buf)\{\
+  var v=new DataView(buf),n=v.getUint32(80,true);\
+  if(buf.byteLength===84+n*50)\{var p=[],o=84;for(var i=0;i<n;i++)\{o+=12;for(var j=0;j<3;j++)\{p.push(v.getFloat32(o,true),v.getFloat32(o+4,true),v.getFloat32(o+8,true));o+=12;\}o+=2;\}var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;\}\
+  var txt=new TextDecoder().decode(buf),p=[],re=/vertex\\s+([\\d.eE+\\-]+)\\s+([\\d.eE+\\-]+)\\s+([\\d.eE+\\-]+)/g,m;while((m=re.exec(txt))!==null)p.push(+m[1],+m[2],+m[3]);var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;\
+\}\
+function parseOBJ(txt)\{\
+  var vv=[],ff=[];txt.split('\\n').forEach(function(l)\{var p=l.trim().split(/\\s+/);if(p[0]==='v')vv.push([+p[1],+p[2],+p[3]]);else if(p[0]==='f')\{var idx=p.slice(1).map(function(x)\{return +x.split('/')[0]-1;\});for(var i=1;i<idx.length-1;i++)ff.push(idx[0],idx[i],idx[i+1]);\}\});\
+  var p=[];ff.forEach(function(i)\{var v=vv[i];if(v)p.push(v[0],v[1],v[2]);\});var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;\
+\}\
+// 3MF \'97 ZIP containing 3D/3dmodel.model (XML with vertices)\
+function parse3MF(buf,cb)\{\
+  // Minimal unzip: find PK local file headers, extract model XML\
+  var bytes=new Uint8Array(buf);\
+  var txt='';\
+  // Scan for XML content with vertices\
+  for(var i=0;i<bytes.length-4;i++)\{\
+    if(bytes[i]===0x50&&bytes[i+1]===0x4B&&bytes[i+2]===0x03&&bytes[i+3]===0x04)\{\
+      var fnLen=(bytes[i+26])|(bytes[i+27]<<8);\
+      var exLen=(bytes[i+28])|(bytes[i+29]<<8);\
+      var dataStart=i+30+fnLen+exLen;\
+      var compSize=(bytes[i+18])|(bytes[i+19]<<8)|(bytes[i+20]<<16)|(bytes[i+21]<<24);\
+      var method=(bytes[i+8])|(bytes[i+9]<<8);\
+      if(method===0&&compSize>200)\{\
+        try\{txt=new TextDecoder().decode(bytes.slice(dataStart,dataStart+compSize));if(txt.indexOf('<vertex')>-1)break;\}catch(e)\{\}\
+      \}\
+    \}\
+  \}\
+  if(!txt)\{cb(null);return;\}\
+  var p=[];\
+  var re=/<vertex\\s+x="([^"]+)"\\s+y="([^"]+)"\\s+z="([^"]+)"/g,m;\
+  while((m=re.exec(txt))!==null)p.push(+m[1],+m[2],+m[3]);\
+  // Build triangles from <triangle> tags\
+  var tp=[];\
+  var re2=/<triangle\\s+v1="(\\d+)"\\s+v2="(\\d+)"\\s+v3="(\\d+)"/g,m2;\
+  while((m2=re2.exec(txt))!==null)\{var v1=+m2[1],v2=+m2[2],v3=+m2[3];var o1=v1*3,o2=v2*3,o3=v3*3;if(o3+2<p.length)tp.push(p[o1],p[o1+1],p[o1+2],p[o2],p[o2+1],p[o2+2],p[o3],p[o3+1],p[o3+2]);\}\
+  if(tp.length===0&&p.length>0)tp=p; // fallback: raw vertices\
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tp.length?tp:p,3));g.computeVertexNormals();cb(g);\
+\}\
+// STEP \'97 extract Cartesian points\
+function parseSTEP(txt)\{\
+  var p=[];\
+  var idx=0;\
+  while(idx<txt.length)\{\
+    var found=txt.indexOf('CARTESIAN_POINT',idx);\
+    if(found<0)break;\
+    var op=txt.indexOf('(',found);\
+    if(op<0)break;\
+    var op2=txt.indexOf('(',op+1);\
+    if(op2<0)\{idx=op+1;continue;\}\
+    var cl=txt.indexOf(')',op2+1);\
+    if(cl<0)\{idx=op2+1;continue;\}\
+    var inner=txt.slice(op2+1,cl);\
+    var coords=inner.split(',');\
+    if(coords.length>=3)p.push(parseFloat(coords[0]),parseFloat(coords[1]),parseFloat(coords[2]));\
+    idx=cl+1;\
+  \}\
+  if(p.length===0)\{log('STEP: no geometry found. Try STL/OBJ.','w');return null;\}\
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;\
+\}\
+function fitGeo(geo,maxS)\{\
+  geo.computeBoundingBox();var bb=geo.boundingBox,c=new THREE.Vector3(),sz=new THREE.Vector3();bb.getCenter(c);bb.getSize(sz);var s=maxS/Math.max(sz.x,sz.y,sz.z);geo.translate(-c.x,-bb.min.y,-c.z);geo.scale(s,s,s);geo.computeBoundingBox();return geo;\
+\}\
+\
+// \uc0\u9552 \u9552  STATE \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var curFil=FL.r_pla, curPKey='x1c';\
+var printing=false,progress=0,curLayer=0;\
+var pTimer=null,pMesh=null,gMesh=null,clip=null;\
+var totalL=80,filUsed=0;\
+var nT=20,bT=20,cT=20,tN=20,tB=20,tC=20;\
+var setNT=215,setBT=60;\
+\
+buildPrinter('x1c');\
+\
+// Demo model\
+(function()\{\
+  var geo=new THREE.BoxGeometry(40,55,40);geo.translate(0,55/2,0);geo.computeBoundingBox();\
+  gMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(\{color:0x4466aa,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false\}));\
+  gMesh.position.y=AP.bedSurfY; scene.add(gMesh);\
+  totalL=120;document.getElementById('s-la').textContent=120;document.getElementById('s-ti').textContent='1h 24m';\
+  document.getElementById('pbtn').disabled=false;buildLV(120);log('Demo ready','ok');\
+  document.getElementById('obj-btns').style.display='flex';\
+  drawA1Preview();\
+\})();\
+\
+// \uc0\u9552 \u9552  LAYER VIS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function buildLV(n)\{var v=document.getElementById('lv');v.innerHTML='';for(var i=0;i<Math.min(n,18);i++)\{var d=document.createElement('div');d.className='lb';v.appendChild(d);\}\}\
+function updLV(p)\{document.getElementById('lv').querySelectorAll('.lb').forEach(function(b,i)\{b.classList.toggle('d',i<Math.floor(p*18));\});\}\
+\
+// \uc0\u9552 \u9552  A1 PREVIEW CANVAS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function drawA1Preview()\{\
+  var cv=document.getElementById('a1-preview-cv');if(!cv)return;\
+  var ctx=cv.getContext('2d'),W=cv.width,H=cv.height;\
+  ctx.fillStyle='#080810';ctx.fillRect(0,0,W,H);\
+  if(gMesh&&gMesh.geometry)\{\
+    // Draw simple silhouette box\
+    ctx.fillStyle='#1a2a4a';ctx.fillRect(W*0.2,H*0.1,W*0.6,H*0.8);\
+    ctx.strokeStyle='#2244aa';ctx.lineWidth=1;ctx.strokeRect(W*0.2,H*0.1,W*0.6,H*0.8);\
+    // Grid lines\
+    ctx.strokeStyle='#1a1a3a';ctx.lineWidth=0.5;\
+    for(var x=W*0.2;x<=W*0.8;x+=10)\{ctx.beginPath();ctx.moveTo(x,H*0.1);ctx.lineTo(x,H*0.9);ctx.stroke();\}\
+    // Nozzle indicator\
+    ctx.fillStyle='#ff6644';ctx.beginPath();ctx.arc(W/2,H*0.15,3,0,Math.PI*2);ctx.fill();\
+    if(printing)\{\
+      // Fill progress\
+      ctx.fillStyle=curFil.c+'88';ctx.fillRect(W*0.2,H*0.9-progress*H*0.8,W*0.6,progress*H*0.8);\
+    \}\
+  \} else \{\
+    ctx.fillStyle='#1a1a2a';ctx.fillRect(0,0,W,H);\
+    ctx.fillStyle='#222233';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText('No file',W/2,H/2);\
+  \}\
+\}\
+\
+// \uc0\u9552 \u9552  CALIBRATION \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+var CAL=[\
+  \{msg:'Homing X/Y/Z',    dur:1000\},\
+  \{msg:'Bed levelling',   dur:1800\},\
+  \{msg:'Z-offset probe',  dur:800\},\
+  \{msg:'Vibration comp',  dur:700\},\
+  \{msg:'Purge line',      dur:500\}\
+];\
+var calAnim=null;\
+\
+function runCal(done)\{\
+  var i=0;\
+  setSt('CALIBRATING','o');\
+  // Animate head homing during calibration\
+  calAnim=setInterval(function()\{\
+    if(!printing)\{clearInterval(calAnim);calAnim=null;return;\}\
+    var t=Date.now();\
+    var hX=AP.headRange||100;\
+    var hZ=AP.xBeamRange||(AP.bedGroupRange||60);\
+    if(AP.head) AP.head.position.x=Math.sin(t*0.003)*hX*0.5;\
+    if(AP.xBeam) AP.xBeam.position.z=Math.cos(t*0.002)*hZ*0.3;\
+    if(AP.bedGroup) AP.bedGroup.position.z=Math.sin(t*0.0025)*hZ*0.3;\
+  \},38);\
+\
+  function next()\{\
+    if(!printing)\{clearInterval(calAnim);calAnim=null;return;\}\
+    if(i>=CAL.length)\{\
+      clearInterval(calAnim);calAnim=null;\
+      // Reset motion after cal\
+      if(AP.head) AP.head.position.x=0;\
+      if(AP.xBeam) AP.xBeam.position.z=0;\
+      if(AP.bedGroup) AP.bedGroup.position.z=0;\
+      done();\
+      return;\
+    \}\
+    var st=CAL[i++];\
+    log(st.msg+'\'85','i');\
+    setSt(st.msg,'o');\
+    setTimeout(next,st.dur);\
+  \}\
+  next();\
+\}\
+\
+// \uc0\u9552 \u9552  PRINT \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function startPrint()\{\
+  if(printing)\{stopPrint();return;\}\
+  if(!gMesh)\{log('No model','w');return;\}\
+  printing=true;progress=0;curLayer=0;filUsed=0;\
+\
+  var geo=gMesh.geometry.clone();geo.computeBoundingBox();\
+  var modelH=geo.boundingBox.max.y;\
+  var bedSY=AP.bedSurfY;\
+\
+  // Clip: normal(0,-1,0), constant C \uc0\u8594  shows y\u8804 C. Start C=bedSY \u8594  nothing visible\
+  clip=new THREE.Plane(new THREE.Vector3(0,-1,0),bedSY);\
+  var mat=new THREE.MeshStandardMaterial(\{color:new THREE.Color(curFil.h),metalness:0.05,roughness:curFil.m==='TPU'?0.9:0.5,clippingPlanes:[clip],clipShadows:true\});\
+  pMesh=new THREE.Mesh(geo,mat);pMesh.castShadow=true;\
+\
+  var isSlinger=AP.bedMoves;\
+  var isOpen=(AP.mot==='bs_open');\
+  if(isSlinger&&!isOpen)\{\
+    // P1S: print mesh on fixed bed inside enclosure\
+    pMesh.position.y=bedSY; scene.add(pMesh);\
+  \} else if(isOpen)\{\
+    // A1/P1P: print mesh rides WITH gantry group (in gantry local space)\
+    // Since gantry rises, mesh rises with it. Mesh local Y=0 = nozzle tip level\
+    pMesh.position.y=0; // local Y=0 = nozzle tip at gantryGroup world Y - 28... \
+    // Actually easier: put mesh in world space at bedSurfY and move it up with gantry\
+    pMesh.position.y=bedSY; scene.add(pMesh);\
+  \} else \{\
+    pMesh.position.y=bedSY; scene.add(pMesh);\
+  \}\
+\
+  tN=setNT; tB=setBT; tC=PR[curPKey].ch;\
+  document.getElementById('pbtn').textContent='\uc0\u9632  STOP';document.getElementById('pbtn').classList.add('go');\
+  log('Calibrating\'85','i');\
+  runCal(function()\{\
+    if(!printing)return;\
+    setSt('HEATING','o'); nglow.intensity=1.5;\
+    log('Heating '+tN+'\'b0C / '+tB+'\'b0C','w');\
+    setTimeout(function()\{\
+      if(!printing)return;\
+      setSt('PRINTING','b'); log('Printing\'85','ok');\
+      var hX=AP.headRange||100, hZ=AP.xBeamRange||(AP.bedGroupRange||80);\
+      var gMin=AP.gantryMin||0, gMax=AP.gantryMax||(AP.H-22);\
+\
+      pTimer=setInterval(function()\{\
+        if(!printing)return;\
+        var step=1/(totalL*39);\
+        progress=Math.min(1,progress+step);\
+        curLayer=Math.floor(progress*totalL);\
+        filUsed+=step*totalL*0.022;\
+        var now=Date.now();\
+\
+        // \uc0\u9472 \u9472  CLIP: reveal from bedSY upward \u9472 \u9472 \
+        clip.constant=bedSY+progress*modelH;\
+\
+        var mot=AP.mot;\
+        if(mot==='cxy')\{\
+          // CoreXY: beam Z + head X\
+          var bz=Math.cos(now*0.0032)*hZ, hx=Math.sin(now*0.005)*hX;\
+          if(AP.xBeam)AP.xBeam.position.z=bz;\
+          if(AP.head)\{AP.head.position.x=hx;AP.head.position.z=bz;\}\
+          nglow.position.set(hx,AP.gantryY-28,bz);\
+        \} else if(mot==='bs_enc')\{\
+          // P1S: bed Z + head X\
+          var bz2=Math.sin(now*0.0028)*hZ, hx2=Math.sin(now*0.005)*hX;\
+          if(AP.bedGroup)AP.bedGroup.position.z=bz2;\
+          if(AP.head)AP.head.position.x=hx2;\
+          nglow.position.set(hx2,AP.gantryY-28,bz2);\
+        \} else \{\
+          // A1/P1P open: BED slides Z, GANTRY rises with print height\
+          var newGantryY=gMin+progress*(gMax-gMin)*0.85;\
+          if(AP.gantryGroup)AP.gantryGroup.position.y=newGantryY;\
+          AP.gantryY=newGantryY;\
+          // Also move pMesh up so it stays "on" the rising bed/nozzle\
+          if(pMesh)pMesh.position.y=bedSY; // stays at bed surface world Y\
+          var bz3=Math.sin(now*0.0028)*hZ, hx3=Math.sin(now*0.005)*hX;\
+          if(AP.bedGroup)AP.bedGroup.position.z=bz3;\
+          if(AP.head)AP.head.position.x=hx3;\
+          nglow.position.set(hx3,newGantryY-28,bz3);\
+        \}\
+        nglow.color.set(curFil.h); nglow.intensity=1.1+Math.sin(now*0.025)*0.35;\
+\
+        var pct=Math.round(progress*100);\
+        document.getElementById('progfill').style.width=pct+'%';document.getElementById('progtxt').textContent=pct+'%';\
+        document.getElementById('s-ly').textContent=curLayer+' / '+totalL;\
+        document.getElementById('s-sp').textContent=(180+Math.random()*120|0)+' mm/s';\
+        document.getElementById('s-fu').textContent=filUsed.toFixed(1)+'m';\
+        updLV(progress); updScreens(pct); drawA1Preview();\
+        if(progress>=1)finishPrint();\
+      \},38);\
+    \},1400);\
+  \});\
+\}\
+\
+function stopPrint()\{printing=false;clearInterval(pTimer);clearInterval(calAnim);calAnim=null;nglow.intensity=0;tN=20;tB=20;tC=20;if(pMesh)\{if(AP.bedGroup)AP.bedGroup.remove(pMesh);scene.remove(pMesh);pMesh=null;\}resetBtn();setSt('CANCELLED','r');log('Cancelled','w');resetMotion();\}\
+function finishPrint()\{printing=false;clearInterval(pTimer);nglow.intensity=0;tN=20;tB=20;tC=20;if(pMesh)pMesh.material.clippingPlanes=[];if(gMesh)gMesh.material.opacity=0;resetBtn();setSt('COMPLETE','g');log('Done! '+filUsed.toFixed(1)+'m','ok');resetMotion();\}\
+function resetBtn()\{var b=document.getElementById('pbtn');b.textContent='\uc0\u9654  START PRINT';b.classList.remove('go');\}\
+function setSt(t,c)\{var e=document.getElementById('s-st');e.textContent=t;e.className='sv '+c;\}\
+function resetMotion()\{if(AP.head)\{AP.head.position.x=0;AP.head.position.z=0;\}if(AP.xBeam)AP.xBeam.position.z=0;if(AP.bedGroup)AP.bedGroup.position.z=0;if(AP.gantryGroup&&AP.gantryMin)AP.gantryGroup.position.y=AP.gantryMin;\}\
+\
+// \uc0\u9552 \u9552  SCREEN UPDATES \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function updScreens(pct)\{\
+  var p=pct||0, eta='--:--';\
+  if(printing&&totalL>0)\{var rem=Math.round((1-progress)*totalL*0.65*60);var mm=Math.floor(rem/60),ss=rem%60;eta=(mm<10?'0':'')+mm+':'+(ss<10?'0':'')+ss;\}\
+  var fn=document.getElementById('s-f').textContent||'model';\
+  var stColor=printing?'#00cc44':(progress>=1?'#00aaff':'#555');\
+  var stTxt=printing?('PRINTING \'97 '+fn):(progress>=1?'COMPLETED \'97 '+fn:'IDLE');\
+  // A1 screen\
+  var a1n=document.getElementById('a1-noz'),a1b=document.getElementById('a1-bed');\
+  if(a1n)a1n.textContent=Math.round(nT)+'\'b0';if(a1b)a1b.textContent=Math.round(bT)+'\'b0';\
+  var a1d=document.getElementById('a1-dot');if(a1d)\{a1d.className='sa1-st-dot'+(printing?' printing':(progress>=1?' complete':''));\}\
+  var a1s=document.getElementById('a1-stxt');if(a1s)a1s.textContent=stTxt;\
+  var a1pf=document.getElementById('a1-pf');if(a1pf)a1pf.style.width=p+'%';\
+  var a1pc=document.getElementById('a1-pct');if(a1pc)a1pc.textContent=p+'%';\
+  var a1e=document.getElementById('a1-eta');if(a1e)a1e.textContent='ETA '+eta;\
+  var a1l=document.getElementById('a1-prev-lbl');if(a1l)a1l.textContent=fn;\
+  // Enc screen\
+  var en=document.getElementById('e-noz'),eb=document.getElementById('e-bed');\
+  if(en)en.textContent=Math.round(nT)+'\'b0C';if(eb)eb.textContent=Math.round(bT)+'\'b0C';\
+  var ed=document.getElementById('e-dot');if(ed)ed.className='se-dot'+(printing?' on':'');\
+  var es=document.getElementById('e-stxt');if(es)es.textContent=stTxt;\
+  var epf=document.getElementById('e-pf');if(epf)epf.style.width=p+'%';\
+  var epc=document.getElementById('e-pct');if(epc)epc.textContent=p+'%';\
+  var ee=document.getElementById('e-eta');if(ee)ee.textContent='ETA '+eta;\
+\}\
+\
+// \uc0\u9552 \u9552  TEMPS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function updTemps()\{\
+  nT+=(tN-nT)*0.015;bT+=(tB-bT)*0.01;cT+=(tC-cT)*0.008;\
+  document.getElementById('t-n').textContent=Math.round(nT)+'\'b0C';\
+  document.getElementById('t-b').textContent=Math.round(bT)+'\'b0C';\
+  document.getElementById('t-c').textContent=Math.round(cT)+'\'b0C';\
+\}\
+\
+// \uc0\u9552 \u9552  LOG \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function log(msg,t)\{var l=document.getElementById('log');var d=document.createElement('div');d.className='le '+(t||'');d.textContent='> '+msg;l.appendChild(d);l.scrollTop=l.scrollHeight;\}\
+\
+// \uc0\u9552 \u9552  SETTINGS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function showSettings()\{document.getElementById('settings-modal').classList.add('show');\}\
+function hideSettings()\{document.getElementById('settings-modal').classList.remove('show');\}\
+document.getElementById('settings-modal').addEventListener('click',function(e)\{if(e.target===this)hideSettings();\});\
+function adjTemp(which,delta)\{\
+  if(which==='n')\{setNT=Math.max(180,Math.min(320,setNT+delta));document.getElementById('set-nt').textContent=setNT+'\'b0C';if(printing)tN=setNT;\}\
+  else\{setBT=Math.max(0,Math.min(120,setBT+delta));document.getElementById('set-bt').textContent=setBT+'\'b0C';if(printing)tB=setBT;\}\
+\}\
+function triggerCal(type)\{\
+  hideSettings();\
+  var steps=\{\
+    full:CAL,\
+    bed:[\{msg:'Bed levelling',dur:1800\}],\
+    zoffset:[\{msg:'Z-offset probe',dur:800\}],\
+    vibe:[\{msg:'Vibration comp',dur:700\}]\
+  \};\
+  var s=steps[type]||CAL;\
+  log('Running: '+type+' calibration','i');\
+  var i=0;\
+  function next()\{if(i>=s.length)\{log('Calibration done','ok');return;\}var st=s[i++];log(st.msg+'\'85','i');setTimeout(next,st.dur);\}\
+  next();\
+\}\
+\
+// \uc0\u9552 \u9552  LOAD GEO \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function loadGeo(geo)\{\
+  if(gMesh)\{scene.remove(gMesh);gMesh=null;\}if(pMesh)\{if(AP.bedGroup)AP.bedGroup.remove(pMesh);scene.remove(pMesh);pMesh=null;\}\
+  var maxS=Math.min(AP.W,AP.D)*0.55;geo=fitGeo(geo,maxS);\
+  gMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial(\{color:0x4466aa,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false\}));\
+  gMesh.position.y=AP.bedSurfY;scene.add(gMesh);\
+  geo.computeBoundingBox();var h=geo.boundingBox.max.y;\
+  totalL=Math.max(20,Math.round(h/0.2));document.getElementById('s-la').textContent=totalL;\
+  var mins=Math.round(totalL*0.65);document.getElementById('s-ti').textContent=mins<60?mins+'m':Math.floor(mins/60)+'h '+(mins%60)+'m';\
+  document.getElementById('pbtn').disabled=false;buildLV(totalL);log('Loaded: '+totalL+' layers','ok');drawA1Preview();\
+  document.getElementById('obj-btns').style.display='flex';\
+\}\
+\
+// \uc0\u9552 \u9552  VIEW MODE \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+// Modes: 'printer' (default), 'model' (dark room), 'table' (on a table)\
+var viewMode='printer';\
+var tableMesh=null, tableGroup=null, viewMesh=null;\
+\
+// Build a simple wooden table\
+function buildTable()\{\
+  if(tableGroup)\{ scene.remove(tableGroup); tableGroup=null; \}\
+  tableGroup=new THREE.Group(); scene.add(tableGroup);\
+  var wMat=M(0x8B5E3C,0.05,0.8);   // wood top\
+  var lgMat=M(0x6B3A2A,0.1,0.85);  // legs\
+  // Table top\
+  var tabTop=new THREE.Mesh(new THREE.BoxGeometry(200,6,120),wMat);\
+  tabTop.position.set(0,0,0); tabTop.receiveShadow=true; tabTop.castShadow=true;\
+  tableGroup.add(tabTop);\
+  // Wood grain lines\
+  var gMat2=new THREE.LineBasicMaterial(\{color:0x7a4e2a,transparent:true,opacity:0.3\});\
+  for(var gi=-90;gi<=90;gi+=12)\{\
+    var gLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-100,3.1,gi),new THREE.Vector3(100,3.1,gi)]),gMat2);\
+    tableGroup.add(gLine);\
+  \}\
+  // Four legs\
+  var legH=80;\
+  [[-88,-50],[88,-50],[-88,50],[88,50]].forEach(function(pos)\{\
+    var leg=new THREE.Mesh(new THREE.BoxGeometry(8,legH,8),lgMat);\
+    leg.position.set(pos[0],-legH/2-3,pos[1]);\
+    leg.castShadow=true; tableGroup.add(leg);\
+  \});\
+  // Crossbars\
+  var cb1=new THREE.Mesh(new THREE.BoxGeometry(176,5,5),lgMat); cb1.position.set(0,-legH*0.6-3,-50); tableGroup.add(cb1);\
+  var cb2=new THREE.Mesh(new THREE.BoxGeometry(176,5,5),lgMat); cb2.position.set(0,-legH*0.6-3, 50); tableGroup.add(cb2);\
+  // Subtle shadow on floor\
+  var tabShadow=new THREE.Mesh(new THREE.PlaneGeometry(220,140),new THREE.MeshBasicMaterial(\{color:0x000000,transparent:true,opacity:0.18\}));\
+  tabShadow.rotation.x=-Math.PI/2; tabShadow.position.set(0,-legH-4,0); tableGroup.add(tabShadow);\
+\}\
+\
+// Display mesh (copy of gMesh geo) used in model/table views\
+function ensureViewMesh()\{\
+  if(viewMesh)\{ scene.remove(viewMesh); viewMesh=null; \}\
+  if(!gMesh) return;\
+  var geo=gMesh.geometry.clone();\
+  // Re-centre geometry so it's truly at origin\
+  geo.computeBoundingBox();\
+  var bb=geo.boundingBox;\
+  var cx=(bb.max.x+bb.min.x)/2;\
+  var cy=(bb.max.y+bb.min.y)/2;\
+  var cz=(bb.max.z+bb.min.z)/2;\
+  geo.translate(-cx,-cy,-cz);\
+  geo.computeBoundingBox();\
+  var mat=new THREE.MeshStandardMaterial(\{\
+    color:new THREE.Color(curFil.h),\
+    metalness:curFil.m==='PLA-CF'||curFil.m==='PA-CF'?0.3:0.05,\
+    roughness:curFil.m==='TPU'?0.9:0.55\
+  \});\
+  viewMesh=new THREE.Mesh(geo,mat);\
+  viewMesh.castShadow=true; viewMesh.receiveShadow=true;\
+  scene.add(viewMesh);\
+\}\
+\
+function setViewMode(mode)\{\
+  if(printing&&mode!=='printer')\{ log('Stop print before changing view','w'); return; \}\
+  viewMode=mode;\
+  var badge=document.getElementById('view-badge');\
+  var btnView=document.getElementById('btn-view3d');\
+  var btnTable=document.getElementById('btn-table');\
+  var btnPrinter=document.getElementById('btn-printer');\
+\
+  // Clean up previous view extras\
+  if(tableGroup)\{ scene.remove(tableGroup); tableGroup=null; \}\
+  if(viewMesh)\{ scene.remove(viewMesh); viewMesh=null; \}\
+\
+  if(mode==='printer')\{\
+    renderer.setClearColor(0xFFC300);\
+    PG.visible=true;\
+    // Ghost mesh stays faintly visible on printer bed\
+    if(gMesh)\{ gMesh.visible=true; gMesh.material.opacity=0.06; \}\
+    if(pMesh) pMesh.visible=true;\
+    floorM.visible=true; floorM.position.y=-2;\
+    floorM.material=new THREE.ShadowMaterial(\{opacity:0.1\});\
+    scene.fog=null;\
+    badge.classList.remove('show');\
+    btnView.style.background='#fffbe8'; btnView.style.color='#111';\
+    btnTable.style.background='#fffbe8'; btnTable.style.color='#111';\
+    btnPrinter.style.display='none';\
+    var md=Math.max(AP.W||256,AP.D||256,AP.H||256);\
+    radius=md*2.4; panX=0; panY=(AP.H||256)*0.38; phi=0.65; theta=0.36; updateCam();\
+\
+  \} else if(mode==='model')\{\
+    renderer.setClearColor(0x111118);\
+    PG.visible=false;\
+    if(gMesh)\{ gMesh.visible=false; \}\
+    if(pMesh)\{ pMesh.visible=false; \}\
+    scene.fog=new THREE.Fog(0x111118,400,900);\
+    floorM.visible=false;\
+    ensureViewMesh();\
+    // viewMesh geometry is already centred at origin by ensureViewMesh\
+    if(viewMesh) viewMesh.position.set(0,0,0);\
+    badge.textContent='MODEL VIEW'; badge.classList.add('show');\
+    btnView.style.background='#ffe566';\
+    btnTable.style.background='#fffbe8';\
+    btnPrinter.style.display='inline-block';\
+    // Camera distance \'97 fit around the model\
+    var mSize=80;\
+    if(gMesh&&gMesh.geometry.boundingBox)\{var bs=gMesh.geometry.boundingBox;var bsz=new THREE.Vector3();bs.getSize(bsz);mSize=Math.max(bsz.x,bsz.y,bsz.z);\}\
+    radius=mSize*3.5; panX=0; panY=0; phi=0.6; theta=0.3; updateCam();\
+\
+  \} else if(mode==='table')\{\
+    renderer.setClearColor(0x1a1510);\
+    PG.visible=false;\
+    if(gMesh)\{ gMesh.visible=false; \}\
+    if(pMesh)\{ pMesh.visible=false; \}\
+    scene.fog=new THREE.Fog(0x1a1510,500,1200);\
+    floorM.visible=true;\
+    floorM.position.y=-86;\
+    floorM.material=new THREE.MeshStandardMaterial(\{color:0x2a2218,roughness:0.95,metalness:0\});\
+    buildTable();\
+    ensureViewMesh();\
+    if(viewMesh)\{\
+      // viewMesh centred at origin; raise it to sit on table top (y=+3)\
+      viewMesh.geometry.computeBoundingBox();\
+      var th=viewMesh.geometry.boundingBox.max.y-viewMesh.geometry.boundingBox.min.y;\
+      viewMesh.position.set(0, 3+th/2, 0);\
+    \}\
+    badge.textContent='TABLE VIEW'; badge.classList.add('show');\
+    btnTable.style.background='#ffe566';\
+    btnView.style.background='#fffbe8';\
+    btnPrinter.style.display='inline-block';\
+    radius=280; panX=0; panY=-20; phi=0.65; theta=0.32; updateCam();\
+  \}\
+\}\
+\
+function removeModel()\{\
+  if(printing)\{ log('Stop print first','w'); return; \}\
+  if(gMesh)\{ scene.remove(gMesh); gMesh=null; \}\
+  if(pMesh)\{ if(AP.bedGroup)AP.bedGroup.remove(pMesh); scene.remove(pMesh); pMesh=null; \}\
+  if(viewMesh)\{ scene.remove(viewMesh); viewMesh=null; \}\
+  if(tableGroup)\{ scene.remove(tableGroup); tableGroup=null; \}\
+  // Restore scene\
+  renderer.setClearColor(0xFFC300);\
+  PG.visible=true;\
+  floorM.visible=true; floorM.position.y=-2;\
+  floorM.material=new THREE.ShadowMaterial(\{opacity:0.1\});\
+  scene.fog=null;\
+  document.getElementById('view-badge').classList.remove('show');\
+  document.getElementById('btn-printer').style.display='none';\
+  document.getElementById('btn-view3d').style.background='#fffbe8';\
+  document.getElementById('btn-table').style.background='#fffbe8';\
+  viewMode='printer';\
+  document.getElementById('fname').textContent='no file';\
+  document.getElementById('s-f').textContent='\'97';\
+  document.getElementById('s-la').textContent='\'97';\
+  document.getElementById('s-ti').textContent='\'97';\
+  document.getElementById('pbtn').disabled=true;\
+  document.getElementById('obj-btns').style.display='none';\
+  totalL=0; progress=0;\
+  var md=Math.max(AP.W||256,AP.D||256,AP.H||256);\
+  radius=md*2.4; panX=0; panY=(AP.H||256)*0.38; phi=0.65; theta=0.36; updateCam();\
+  log('Model removed','i');\
+  drawA1Preview();\
+\}\
+document.getElementById('sel-p').addEventListener('change',function()\{\
+  if(printing)stopPrint();curPKey=this.value;document.getElementById('s-mdl').textContent=PR[this.value].name;\
+  buildPrinter(this.value);if(gMesh)gMesh.position.y=AP.bedSurfY;log('Printer: '+PR[this.value].name,'i');\
+\});\
+document.getElementById('sel-f').addEventListener('change',function()\{\
+  curFil=FL[this.value];document.getElementById('fdot').style.background=curFil.c;\
+  document.getElementById('s-fil').innerHTML='<span id="fdot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+curFil.c+';vertical-align:middle;margin-right:3px"></span>'+curFil.n;\
+  document.getElementById('s-ft').textContent=curFil.nt+'\'b0C';\
+  setNT=curFil.nt;setBT=curFil.bt;document.getElementById('set-nt').textContent=setNT+'\'b0C';document.getElementById('set-bt').textContent=setBT+'\'b0C';\
+  log('Filament: '+curFil.n,'i');\
+\});\
+document.getElementById('pbtn').addEventListener('click',startPrint);\
+function handleFile(file)\{\
+  if(!file)return;\
+  var nm=file.name;document.getElementById('fname').textContent=nm;document.getElementById('s-f').textContent=nm;\
+  var ext=nm.toLowerCase().split('.').pop();log('Loading '+nm,'i');\
+  var r=new FileReader();\
+  if(ext==='stl')\{r.onload=function(e)\{var g=parseSTL(e.target.result);if(g&&g.attributes.position.count>0)loadGeo(g);else log('STL err','w');\};r.readAsArrayBuffer(file);\}\
+  else if(ext==='obj')\{r.onload=function(e)\{var g=parseOBJ(e.target.result);if(g&&g.attributes.position.count>0)loadGeo(g);else log('OBJ err','w');\};r.readAsText(file);\}\
+  else if(ext==='3mf')\{r.onload=function(e)\{parse3MF(e.target.result,function(g)\{if(g&&g.attributes.position.count>0)loadGeo(g);else log('3MF err','w');\});\};r.readAsArrayBuffer(file);\}\
+  else if(ext==='step'||ext==='stp')\{r.onload=function(e)\{var g=parseSTEP(e.target.result);if(g&&g.attributes.position.count>0)loadGeo(g);else log('STEP: limited support','w');\};r.readAsText(file);\}\
+  else log('Unsupported format','w');\
+\}\
+document.getElementById('fi').addEventListener('change',function()\{handleFile(this.files[0]);\});\
+var dzEl=document.getElementById('dz');\
+cvWrap.addEventListener('dragover',function(e)\{e.preventDefault();dzEl.classList.add('show');\});\
+cvWrap.addEventListener('dragleave',function()\{dzEl.classList.remove('show');\});\
+cvWrap.addEventListener('drop',function(e)\{e.preventDefault();dzEl.classList.remove('show');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);\});\
+\
+// \uc0\u9552 \u9552  PORTAL BUTTONS \u9552 \u9552 \
+document.getElementById("btn-makerworld").addEventListener("click",function()\{\
+  var o=document.getElementById("portal-overlay");o.classList.add("show");\
+  var ld=document.getElementById("portal-loading");ld.style.display="flex";\
+  document.getElementById("portal-frame").src="https://makerworld.com";\
+\});\
+document.getElementById("portal-close").addEventListener("click",function()\{\
+  document.getElementById("portal-overlay").classList.remove("show");\
+  document.getElementById("portal-frame").src="";\
+\});\
+document.getElementById("btn-bambu").addEventListener("click",function()\{\
+  document.getElementById("bambu-overlay").classList.add("show");\
+\});\
+document.getElementById("bambu-close").addEventListener("click",function()\{\
+  document.getElementById("bambu-overlay").classList.remove("show");\
+\});\
+var blProg=34;\
+setInterval(function()\{\
+  var el=document.getElementById("bl-p1s-status");\
+  var ov=document.getElementById("bambu-overlay");\
+  if(el&&ov&&ov.classList.contains("show"))\{\
+    blProg=blProg>=100?0:blProg+0.08;\
+    el.textContent="Printing\'85 "+Math.round(blProg)+"%";\
+  \}\
+\},200);\
+\
+// \uc0\u9552 \u9552  VIEW BUTTONS \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+document.getElementById('btn-view3d').addEventListener('click',function()\{setViewMode('model');\});\
+document.getElementById('btn-table').addEventListener('click',function()\{setViewMode('table');\});\
+document.getElementById('btn-printer').addEventListener('click',function()\{setViewMode('printer');\});\
+document.getElementById('btn-remove').addEventListener('click',function()\{removeModel();\});\
+\
+// \uc0\u9552 \u9552  RENDER \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \u9552 \
+function animate()\{\
+  requestAnimationFrame(animate);\
+  updTemps();updScreens(Math.round(progress*100));\
+  if(!drag&&!printing)\{phi+=0.0007;updateCam();\}\
+  renderer.render(scene,cam);\
+\}\
+animate();\
+</script>\
+</body>\
+</html>}

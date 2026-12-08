@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airport Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Russo+One&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --panel:#16213e; --gold:#e94560; --text:#eaeaea; --dim:#8899aa; --accent:#0f3460; }
+  body { background:#1a1a2e; color:var(--text); font-family:'Space Mono',monospace; overflow:hidden; height:100vh; display:flex; flex-direction:column; }
+  #header { background:var(--panel); border-bottom:2px solid var(--gold); padding:6px 14px; display:flex; align-items:center; gap:16px; flex-shrink:0; }
+  #header h1 { font-family:'Russo One',sans-serif; font-size:17px; color:var(--gold); letter-spacing:2px; }
+  .stat { font-size:10px; color:var(--dim); }
+  .stat span { color:#0af; font-weight:bold; }
+  .stat.cr span { color:#f44; }
+  #main { display:flex; flex:1; overflow:hidden; }
+  #toolbar { width:128px; background:var(--panel); border-right:2px solid var(--accent); display:flex; flex-direction:column; gap:3px; padding:8px 6px; overflow-y:auto; flex-shrink:0; }
+  .tsec { font-size:8px; color:var(--gold); letter-spacing:1px; padding:4px 0 2px; border-bottom:1px solid var(--accent); margin-bottom:2px; }
+  .tbtn { display:flex; align-items:center; gap:6px; padding:5px 6px; border-radius:4px; border:1px solid transparent; cursor:pointer; font-family:'Space Mono',monospace; font-size:9px; color:var(--dim); background:transparent; text-align:left; transition:all .15s; width:100%; }
+  .tbtn:hover { background:var(--accent); color:var(--text); }
+  .tbtn.active { background:var(--gold); color:#fff; border-color:var(--gold); }
+  .ticon { width:18px; height:18px; border-radius:3px; flex-shrink:0; }
+  #canvas-wrap { flex:1; position:relative; overflow:hidden; }
+  #gameCanvas { position:absolute; top:0; left:0; cursor:crosshair; }
+  #tip { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(22,33,62,.92); border:1px solid var(--gold); padding:4px 12px; font-size:10px; border-radius:4px; pointer-events:none; white-space:nowrap; }
+  #modebar { position:absolute; top:8px; left:50%; transform:translateX(-50%); background:rgba(233,69,96,.88); padding:3px 14px; border-radius:20px; font-size:10px; font-weight:bold; pointer-events:none; display:none; }
+  #modebar.show { display:block; }
+  #dpad { position:relative; width:96px; height:96px; user-select:none; margin:8px auto 4px; }
+  #dpad button { position:absolute; width:28px; height:28px; background:rgba(15,52,96,.7); border:1px solid #0f3460; border-radius:5px; color:#0af; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .1s; }
+  #dpad button:hover { background:rgba(15,52,96,.95); }
+  #dpad button:active { background:var(--gold); color:#fff; }
+  #dpad .up    { top:0;   left:34px; }
+  #dpad .down  { bottom:0; left:34px; }
+  #dpad .left  { top:34px; left:0; }
+  #dpad .right { top:34px; right:0; }
+  #dpad .center { top:34px; left:34px; width:28px; height:28px; font-size:8px; color:#446; cursor:default; background:rgba(10,16,32,.5); border-radius:5px; display:flex; align-items:center; justify-content:center; position:absolute; }
+  #info { width:156px; background:var(--panel); border-left:2px solid var(--accent); padding:8px 7px; font-size:10px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex-shrink:0; }
+  .isec h3 { font-size:9px; color:var(--gold); letter-spacing:1px; border-bottom:1px solid var(--accent); padding-bottom:3px; margin-bottom:5px; }
+  .irow { display:flex; justify-content:space-between; color:var(--dim); margin-bottom:3px; }
+  .irow span:last-child { color:#0af; }
+  #flist { font-size:9px; color:var(--dim); max-height:180px; overflow-y:auto; }
+  .fi { padding:3px 4px; border-bottom:1px solid var(--accent); display:flex; justify-content:space-between; }
+  .fi .fid { color:#0af; }
+  .fst { font-size:8px; }
+  .fst.approaching,.fst.landing { color:#0f8; }
+  .fst.holding { color:#f80; font-style:italic; }
+  .fst.taxi_in,.fst.taxi_out { color:#ff0; }
+  .fst.parked { color:var(--dim); }
+  .fst.takeoff { color:#f80; }
+  .fst.gone { color:#88f; }
+  .fst.crashed { color:#f44; font-weight:bold; }
+  #log { font-size:8px; color:var(--dim); max-height:120px; overflow-y:auto; }
+  .le { padding:2px 0; border-bottom:1px solid #0a1428; }
+  .le.g { color:#0f8; } .le.w { color:#f80; } .le.b { color:#f44; }
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:#0a1020; } ::-webkit-scrollbar-thumb { background:var(--accent); }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>✈ AIRPORT BUILDER</h1>
+  <div class="stat">FUNDS <span id="s-funds">$50,000</span></div>
+  <div class="stat">SCORE <span id="s-score">0</span></div>
+  <div class="stat">SERVED <span id="s-served">0</span></div>
+  <div class="stat cr">CRASHES <span id="s-crash">0</span></div>
+  <div class="stat">PLANES <span id="s-planes">0</span></div>
+  <div class="stat">🌬 WIND <span id="s-wind">-- --kt</span></div>
+  <div class="stat" style="margin-left:auto;color:#444;font-size:9px">DRAG=PAN · SCROLL=ZOOM · 1-8/E=TOOLS</div>
+</div>
+<div id="main">
+  <div id="toolbar">
+    <div class="tsec">🗑 TOOLS</div>
+    <button class="tbtn active" data-tool="erase" onclick="sel('erase')"><div class="ticon" style="background:#222;border:1px solid #555"></div>ERASE</button>
+    <div class="tsec">✈ RUNWAY</div>
+    <button class="tbtn" data-tool="runway_h" onclick="sel('runway_h')"><div class="ticon" style="background:#3a3a3a;position:relative;overflow:hidden"><div style="position:absolute;top:7px;left:0;right:0;height:2px;background:#fff"></div><div style="position:absolute;top:11px;left:0;right:0;height:2px;background:#fff"></div></div>RWY ↔</button>
+    <button class="tbtn" data-tool="runway_v" onclick="sel('runway_v')"><div class="ticon" style="background:#3a3a3a;position:relative;overflow:hidden"><div style="position:absolute;left:7px;top:0;bottom:0;width:2px;background:#fff"></div><div style="position:absolute;left:11px;top:0;bottom:0;width:2px;background:#fff"></div></div>RWY ↕</button>
+    <div class="tsec">🛣 TAXIWAY</div>
+    <button class="tbtn" data-tool="taxiway" onclick="sel('taxiway')"><div class="ticon" style="background:#555"></div>TAXIWAY</button>
+    <div class="tsec">🏢 BUILDINGS</div>
+    <button class="tbtn" data-tool="terminal" onclick="sel('terminal')"><div class="ticon" style="background:#c8b078"></div>TERMINAL</button>
+    <button class="tbtn" data-tool="gate" onclick="sel('gate')"><div class="ticon" style="background:#d4a800"></div>GATE</button>
+    <button class="tbtn" data-tool="tower" onclick="sel('tower')"><div class="ticon" style="background:#88ccee"></div>TOWER</button>
+    <button class="tbtn" data-tool="hangar" onclick="sel('hangar')"><div class="ticon" style="background:#778899"></div>HANGAR</button>
+    <button class="tbtn" data-tool="fuel" onclick="sel('fuel')"><div class="ticon" style="background:#cc3300"></div>FUEL</button>
+    <button class="tbtn" data-tool="windsock" onclick="sel('windsock')"><div class="ticon" style="background:#1a2a1a;position:relative"><div style="position:absolute;top:4px;left:8px;width:2px;height:10px;background:#888"></div><div style="position:absolute;top:4px;left:10px;width:8px;height:5px;background:#f80;clip-path:polygon(0 0,100% 30%,100% 70%,0 100%)"></div></div>WINDSOCK</button>
+    <div class="tsec">⚙ ACTIONS</div>
+    <button class="tbtn" onclick="doSpawn()" style="color:#0af">SPAWN PLANE</button>
+    <button class="tbtn" onclick="doClear()" style="color:#f55">CLEAR ALL</button>
+  </div>
+  <div id="canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="tip">Select block and paint to build your airport</div>
+    <div id="modebar"></div>
+    <div id="crashbanner"></div>
+  </div>
+  <div id="info">
+    <div class="isec"><h3>📊 AIRPORT</h3>
+      <div class="irow"><span>Runways</span><span id="i-rwy">0</span></div>
+      <div class="irow"><span>Taxiways</span><span id="i-taxi">0</span></div>
+      <div class="irow"><span>Terminals</span><span id="i-term">0</span></div>
+      <div class="irow"><span>Gates</span><span id="i-gate">0</span></div>
+      <div class="irow"><span>Towers</span><span id="i-twr">0</span></div>
+      <div class="irow"><span>Hangars</span><span id="i-hang">0</span></div>
+      <div class="irow"><span>Fuel</span><span id="i-fuel">0</span></div>
+    </div>
+    <div class="isec"><h3>✈ FLIGHTS</h3><div id="flist"><em>No flights</em></div></div>
+    <div class="isec"><h3>📋 LOG</h3><div id="log"></div></div>
+    <div class="isec"><h3>💡 COSTS</h3><div style="font-size:8px;color:#445;line-height:1.9">Runway $500<br>Taxiway FREE<br>Terminal $1000<br>Gate $300<br>Tower $800<br>Hangar $600<br>Fuel $400<br>Windsock $200</div></div>
+    <div class="isec"><h3>📖 RULES</h3><div style="font-size:8px;color:#445;line-height:1.9">≥5 runway blocks<br>needed to land<br>and take off<br><br>Planes follow<br>runway → taxiway<br>→ gate path<br><br>No path = 💥 CRASH<br>Short runway = 💥</div></div>
+    <div class="isec">
+      <h3>🕹 PAN</h3>
+      <div id="dpad">
+        <button class="up"    onpointerdown="startPan(0,-1)"  onpointerup="stopPan()" onpointerleave="stopPan()">▲</button>
+        <button class="down"  onpointerdown="startPan(0,1)"   onpointerup="stopPan()" onpointerleave="stopPan()">▼</button>
+        <button class="left"  onpointerdown="startPan(-1,0)"  onpointerup="stopPan()" onpointerleave="stopPan()">◀</button>
+        <button class="right" onpointerdown="startPan(1,0)"   onpointerup="stopPan()" onpointerleave="stopPan()">▶</button>
+        <div class="center">PAN</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const CELL=32, COLS=80, ROWS=60, MIN_RWY=5;
+const PLANE_COLORS=['#60aaff','#ff9050','#50ffaa','#ff5070','#ffe050','#c070ff','#70ffee','#ff80cc'];
+const AIRLINES=['SQ','MH','CX','TG','GA','MI','TR','5J','QF','EK'];
+
+// ── Wind system ───────────────────────────────────────────
+const WIND_DIRS=['N','NE','E','SE','S','SW','W','NW'];
+const WIND_ANGLES={N:270,NE:315,E:0,SE:45,S:90,SW:135,W:180,NW:225}; // degrees, where wind is COMING FROM
+let windDir=WIND_DIRS[Math.floor(Math.random()*8)];
+let windSpeed=Math.floor(5+Math.random()*20); // knots
+let windTimer=0;
+const WIND_CHANGE=1800+Math.floor(Math.random()*1800); // ~30-60s
+
+function updateWind(){
+  windTimer++;
+  if(windTimer>=WIND_CHANGE){
+    windTimer=0;
+    // Shift wind direction by ±1-2 steps
+    const idx=WIND_DIRS.indexOf(windDir);
+    const shift=(Math.random()<0.5?-1:1)*(Math.random()<0.7?1:2);
+    windDir=WIND_DIRS[(idx+shift+8)%8];
+    windSpeed=Math.max(3,Math.min(35,windSpeed+Math.floor((Math.random()-0.5)*8)));
+    addLog(`🌬 Wind changed: ${windDir} @ ${windSpeed}kt`,'w');
+    document.getElementById('s-wind').textContent=`${windDir} ${windSpeed}kt`;
+  }
+}
+
+// Wind arrow angle in radians (direction wind blows TOWARD, i.e. opposite of "from")
+function windToAngle(){
+  const from=WIND_ANGLES[windDir];
+  return (from+180)*Math.PI/180; // planes land INTO wind = fly toward wind source
+}
+
+// Pick which end of a runway strip to land on (into wind)
+// For runway_h: end[0] is left, end[last] is right
+// Plane approaches from the end that faces INTO wind
+function getLandingEnd(strip){
+  if(!strip.length)return strip[0];
+  const t=cellAt(strip[0].c,strip[0].r);
+  const horiz=t&&t.type==='runway_h';
+  const wAngle=windToAngle(); // radians, direction plane should face on approach
+  if(horiz){
+    // runway_h: landing east (angle~0) or west (angle~π)
+    const eastOk=Math.cos(wAngle)>0; // wind from west → land eastward
+    return eastOk?strip[0]:strip[strip.length-1];
+  } else {
+    // runway_v: landing south (angle~π/2) or north (angle~-π/2)
+    const southOk=Math.sin(wAngle)>0;
+    return southOk?strip[0]:strip[strip.length-1];
+  }
+}
+
+const TOOLS={
+  runway_h:{label:'Runway →',color:'#3a3a3a',border:'#888',cost:500,nav:true},
+  runway_v:{label:'Runway ↓',color:'#3a3a3a',border:'#888',cost:500,nav:true},
+  taxiway: {label:'Taxiway', color:'#555',   border:'#f8c800',cost:0,  nav:true},
+  terminal:{label:'Terminal',color:'#c8b078',border:'#a08040',cost:1000},
+  gate:    {label:'Gate',    color:'#c49000',border:'#8a6800',cost:300},
+  tower:   {label:'Tower',   color:'#88ccee',border:'#448aaa',cost:800},
+  hangar:  {label:'Hangar',  color:'#778899',border:'#445566',cost:600},
+  fuel:    {label:'Fuel',    color:'#cc3300',border:'#881100',cost:400},
+  windsock:{label:'Windsock',color:'#2a3a2a',border:'#88aa44',cost:200},
+  erase:   {label:'Erase',   color:null,     border:null,    cost:0},
+};
+
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const wrap=document.getElementById('canvas-wrap');
+
+const grid={};
+const planes=[];
+const sparks=[];
+
+let funds=50000,score=0,served=0,crashes=0;
+let currentTool='erase';
+let vpX=0,vpY=0,zoom=1;
+let isPainting=false,isDragging=false,dragStart=null;
+let autoTimer=0,pid=1;
+const windsockAngles=new Map(); // K(c,r) -> current displayed angle (lerped)
+
+// ── Grid helpers ──────────────────────────────────────────
+const K=(c,r)=>`${c},${r}`;
+const cellAt=(c,r)=>grid[K(c,r)]||null;
+// Nav = any cell a plane can drive through on the ground
+const isNav=(c,r)=>{const t=cellAt(c,r);return t&&TOOLS[t.type]?.nav;};
+const isRwy=(c,r)=>{const t=cellAt(c,r);return t&&(t.type==='runway_h'||t.type==='runway_v');};
+const isGate=(c,r)=>{const t=cellAt(c,r);return t&&t.type==='gate';};
+
+function getCells(type){
+  return Object.entries(grid)
+    .filter(([,v])=>type==='runway'?(v.type==='runway_h'||v.type==='runway_v'):v.type===type)
+    .map(([k])=>{const[c,r]=k.split(',').map(Number);return{c,r};});
+}
+
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+
+// Reconstruct path from parent map
+function rebuildPath(parent,startKey,endKey){
+  const path=[];
+  let k=endKey;
+  while(k){
+    const[c,r]=k.split(',').map(Number);
+    path.unshift({c,r});
+    k=parent.get(k);
+    if(k===startKey){const[c2,r2]=k.split(',').map(Number);path.unshift({c:c2,r:r2});break;}
+    if(k===null)break;
+  }
+  return path;
+}
+
+// BFS from (sc,sr) to (tc,tr) through nav cells. Target may be non-nav (e.g. gate).
+// Returns path array or null. Uses parent pointers — no array copying.
+function bfs(sc,sr,tc,tr){
+  const sk=K(sc,sr),tk=K(tc,tr);
+  if(sk===tk)return[{c:sc,r:sr}];
+  const parent=new Map([[sk,null]]);
+  const q=[sk];
+  let head=0;
+  while(head<q.length){
+    const cur=q[head++];
+    const[c,r]=cur.split(',').map(Number);
+    for(const[dc,dr]of D4){
+      const nc=c+dc,nr=r+dr,nk=K(nc,nr);
+      if(parent.has(nk))continue;
+      const onTarget=nk===tk;
+      if(!isNav(nc,nr)&&!onTarget)continue;
+      parent.set(nk,cur);
+      if(onTarget){
+        // Reconstruct
+        const path=[];
+        let k=nk;
+        while(k!==null){path.unshift(k);k=parent.get(k);}
+        return path.map(k=>{const[c,r]=k.split(',').map(Number);return{c,r};});
+      }
+      q.push(nk);
+    }
+  }
+  return null;
+}
+
+// Multi-start BFS from strip cells → target (tc,tr)
+function bfsFromStrip(strip,tc,tr){
+  const tk=K(tc,tr);
+  const parent=new Map();
+  const q=[];
+  let head=0;
+  for(const{c,r}of strip){
+    const k=K(c,r);
+    if(!parent.has(k)){parent.set(k,null);q.push(k);}
+  }
+  while(head<q.length){
+    const cur=q[head++];
+    const[c,r]=cur.split(',').map(Number);
+    for(const[dc,dr]of D4){
+      const nc=c+dc,nr=r+dr,nk=K(nc,nr);
+      if(parent.has(nk))continue;
+      const onTarget=nk===tk;
+      if(!isNav(nc,nr)&&!onTarget)continue;
+      parent.set(nk,cur);
+      if(onTarget){
+        const path=[];
+        let k=nk;
+        while(k!==null){path.unshift(k);k=parent.get(k);}
+        return path.map(k=>{const[c,r]=k.split(',').map(Number);return{c,r};});
+      }
+      q.push(nk);
+    }
+  }
+  return null;
+}
+
+// Multi-start BFS from strip → nearest gate
+function bfsStripToGate(strip){
+  const parent=new Map();
+  const q=[];
+  let head=0;
+  for(const{c,r}of strip){
+    const k=K(c,r);
+    if(!parent.has(k)){parent.set(k,null);q.push(k);}
+  }
+  while(head<q.length){
+    const cur=q[head++];
+    const[c,r]=cur.split(',').map(Number);
+    for(const[dc,dr]of D4){
+      const nc=c+dc,nr=r+dr,nk=K(nc,nr);
+      if(parent.has(nk))continue;
+      if(!isNav(nc,nr)&&!isGate(nc,nr))continue;
+      parent.set(nk,cur);
+      if(isGate(nc,nr)){
+        const path=[];
+        let k=nk;
+        while(k!==null){path.unshift(k);k=parent.get(k);}
+        const pts=path.map(k=>{const[c,r]=k.split(',').map(Number);return{c,r};});
+        return{path:pts,gate:{c:nc,r:nr}};
+      }
+      q.push(nk);
+    }
+  }
+  return null;
+}
+
+// Get contiguous runway strip containing (c,r)
+function getStrip(c,r){
+  const t=cellAt(c,r);
+  if(!t)return[];
+  const horiz=t.type==='runway_h';
+  const dc=horiz?1:0,dr=horiz?0:1;
+  const strip=[];
+  let cc=c,rr=r;
+  while(isRwy(cc,rr)&&cellAt(cc,rr).type===t.type){strip.unshift({c:cc,r:rr});cc-=dc;rr-=dr;}
+  cc=c+dc;rr=r+dr;
+  while(isRwy(cc,rr)&&cellAt(cc,rr).type===t.type){strip.push({c:cc,r:rr});cc+=dc;rr+=dr;}
+  return strip;
+}
+
+function findLandingRwy(){
+  const seen=new Set();
+  const valid=[];
+  for(const{c,r}of getCells('runway')){
+    if(seen.has(K(c,r)))continue;
+    const s=getStrip(c,r);
+    s.forEach(x=>seen.add(K(x.c,x.r)));
+    if(s.length>=MIN_RWY)valid.push(s);
+  }
+  if(!valid.length)return null;
+  // Pick a random valid runway each call so planes spread across all runways
+  const s=valid[Math.floor(Math.random()*valid.length)];
+  return getLandingEnd(s);
+}
+
+// BFS from gate to nearest valid runway end - uses array queue with head pointer
+function findTakeoffRwyBFS(fc,fr){
+  const seen=new Set();
+  let best=null,bestLen=Infinity;
+  for(const{c,r}of getCells('runway')){
+    if(seen.has(K(c,r)))continue;
+    const s=getStrip(c,r);
+    s.forEach(x=>seen.add(K(x.c,x.r)));
+    if(s.length<MIN_RWY)continue;
+    for(const end of[s[0],s[s.length-1]]){
+      const p=bfs(fc,fr,end.c,end.r);
+      if(p&&p.length<bestLen){bestLen=p.length;best={path:p,strip:s,end};}
+    }
+  }
+  return best;
+}
+
+// ── Place cell ────────────────────────────────────────────
+function placeCell(c,r,tool){
+  if(c<0||r<0||c>=COLS||r>=ROWS)return;
+  if(tool==='erase'){delete grid[K(c,r)];return;}
+  const cost=TOOLS[tool].cost;
+  if(grid[K(c,r)]?.type===tool)return;
+  if(!grid[K(c,r)]&&funds<cost){addLog(`Not enough funds for ${TOOLS[tool].label}`,'w');return;}
+  if(!grid[K(c,r)])funds-=cost;
+  grid[K(c,r)]={type:tool};
+}
+
+function sel(t){
+  currentTool=t;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-tool="${t}"]`)?.classList.add('active');
+  const mb=document.getElementById('modebar');
+  mb.textContent=t==='erase'?'ERASE MODE':`PLACING: ${TOOLS[t].label.toUpperCase()}`;
+  mb.classList.add('show');
+  setTimeout(()=>mb.classList.remove('show'),1400);
+}
+
+// ── Spawn ─────────────────────────────────────────────────
+let lastSpawn=0;
+function doSpawn(){
+  const rwy=findLandingRwy();
+  if(!rwy){addLog('Need ≥'+MIN_RWY+' connected runway blocks!','w');return;}
+  const strip=getStrip(rwy.c,rwy.r);
+  if(!runwayClear(strip,null))return;
+  const rwx=(rwy.c+.5)*CELL,rwy2=(rwy.r+.5)*CELL;
+  for(const p of planes){
+    if(p.state==='approaching'){
+      const dx=p.x-rwx,dy=p.y-rwy2;
+      if(dx*dx+dy*dy<(CELL*12)*(CELL*12))return;
+    }
+  }
+  const entryIsFirst=(strip[0].c===rwy.c&&strip[0].r===rwy.r);
+  const orderedStrip=entryIsFirst?strip.slice():strip.slice().reverse();
+  const landingPath=orderedStrip.map(s=>({c:s.c,r:s.r}));
+  const horiz=cellAt(rwy.c,rwy.r)?.type==='runway_h';
+  const spawnDist=22*CELL;
+  let sx,sy;
+  if(horiz){
+    sx=entryIsFirst?rwx-spawnDist:rwx+spawnDist;
+    sy=rwy2+(Math.random()-0.5)*CELL*1.5;
+  } else {
+    sx=rwx+(Math.random()-0.5)*CELL*1.5;
+    sy=entryIsFirst?rwy2-spawnDist:rwy2+spawnDist;
+  }
+  const gates=getCells('gate');
+  const id=AIRLINES[Math.floor(Math.random()*AIRLINES.length)]+(100+Math.floor(Math.random()*900));
+  const color=PLANE_COLORS[pid%PLANE_COLORS.length];
+  const initAngle=Math.atan2(rwy2-sy,rwx-sx);
+  planes.push({id,color,x:sx,y:sy,angle:initAngle,state:'approaching',speed:7,
+    landingPath,path:[],pathIdx:0,landCell:rwy,_strip:strip,
+    gateCell:gates.length?gates[Math.floor(Math.random()*gates.length)]:null,
+    parkTimer:0,crashTimer:0,flameAlpha:1});
+  pid++;
+  addLog(`${id} inbound → rwy[${rwy.c},${rwy.r}]`,'g');
+}
+
+// Check if runway strip is clear of other planes
+function runwayClear(strip,self){
+  for(const p of planes){
+    if(p===self||p.state==='crashed'||p.state==='gone'||p.state==='parked')continue;
+    if(p.state==='approaching'||p.state==='taxi_in'||p.state==='taxi_out')continue; // not on runway yet
+    for(const{c,r}of strip){
+      const{wx,wy}=cc(c,r);
+      const dx=p.x-wx,dy=p.y-wy;
+      if(dx*dx+dy*dy<(CELL*1.2)*(CELL*1.2))return false;
+    }
+  }
+  return true;
+}
+
+function crashPlane(p,reason){
+  if(p.state==='crashed')return;
+  p.state='crashed';
+  crashes++;
+  score+=100;
+  funds+=500;
+  addLog(`💥 ${p.id} CRASHED — ${reason} +$500`,'b');
+  document.getElementById('s-crash').textContent=crashes;
+  for(let i=0;i<22;i++){
+    const a=Math.random()*Math.PI*2,sp=0.6+Math.random()*3;
+    sparks.push({x:p.x,y:p.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,col:Math.random()<.5?'#ff4400':'#ffcc00'});
+  }
+  const ban=document.getElementById('crashbanner');
+  ban.innerHTML=`💥 CRASH<br><span style="font-size:13px">${p.id}</span><br><span style="font-size:11px">${reason}</span>`;
+  ban.style.display='block';
+  setTimeout(()=>ban.style.display='none',2500);
+}
+
+// Shortest angle delta
+function angleDiff(a,b){
+  let d=b-a;
+  while(d>Math.PI)d-=Math.PI*2;
+  while(d<-Math.PI)d+=Math.PI*2;
+  return d;
+}
+
+// Move plane directly toward (wx,wy) at speed.
+// Visual angle rotates smoothly but POSITION always tracks the waypoint line exactly.
+// Returns true when arrived.
+function moveTo(p,wx,wy,spd,turnRate){
+  const dx=wx-p.x,dy=wy-p.y,d=Math.sqrt(dx*dx+dy*dy);
+  if(d<0.5){p.x=wx;p.y=wy;return true;}
+  const targetAngle=Math.atan2(dy,dx);
+  // Smoothly rotate visual angle
+  const tr=turnRate||0.12;
+  const diff=angleDiff(p.angle,targetAngle);
+  if(Math.abs(diff)<tr) p.angle=targetAngle;
+  else p.angle+=Math.sign(diff)*tr;
+  // Position always moves DIRECTLY toward waypoint — never drifts off path
+  const move=Math.min(spd,d);
+  p.x+=dx/d*move;
+  p.y+=dy/d*move;
+  return d<=spd;
+}
+
+// ── Update planes ─────────────────────────────────────────
+function cc(c,r){return{wx:(c+.5)*CELL,wy:(r+.5)*CELL};}
+
+function updatePlanes(){
+  for(let i=planes.length-1;i>=0;i--){
+    const p=planes[i];
+    if(p.state==='crashed'){
+      p.crashTimer++;
+      p.angle+=0.14;
+      p.flameAlpha=Math.max(0,1-p.crashTimer/80);
+      if(p.crashTimer>90)planes.splice(i,1);
+      continue;
+    }
+    if(p.state==='gone'){
+      p.angle+=angleDiff(p.angle,Math.atan2(p.ty-p.y,p.tx-p.x))*0.05;
+      p.x+=Math.cos(p.angle)*p.speed;
+      p.y+=Math.sin(p.angle)*p.speed;
+      p.speed=Math.min(p.speed+0.12,10);
+      if(p.x<-300||p.x>COLS*CELL+300||p.y<-300||p.y>ROWS*CELL+300)planes.splice(i,1);
+      continue;
+    }
+
+    if(p.state==='approaching'){
+      const{wx,wy}=cc(p.landCell.c,p.landCell.r);
+      if(moveTo(p,wx,wy,p.speed,0.04)){
+        // Use pre-ordered landing path — entry end → far end, no U-turn
+        p.path=p.landingPath;
+        p.pathIdx=0;p.speed=2.0;p.state='landing';
+        addLog(`${p.id} landed`,'g');
+      }
+    }
+
+    else if(p.state==='landing'){
+      if(p.pathIdx<p.path.length){
+        const{c,r}=p.path[p.pathIdx];
+        const{wx,wy}=cc(c,r);
+        if(moveTo(p,wx,wy,p.speed,0.15))p.pathIdx++;
+      } else {
+        // Exit from far end — BFS only from that end cell, not whole strip (no U-turn)
+        const exitCell=p.path[p.path.length-1];
+        const strip=p._strip||getStrip(exitCell.c,exitCell.r);
+        if(p.gateCell){
+          const tp=bfs(exitCell.c,exitCell.r,p.gateCell.c,p.gateCell.r)
+                 ||bfsFromStrip(strip,p.gateCell.c,p.gateCell.r);
+          if(tp){p.path=tp;p.pathIdx=0;p.state='taxi_in';p.speed=1.1;addLog(`${p.id} taxiing to gate`,'g');}
+          else{p.state='holding';p.holdTimer=0;p._strip=strip;addLog(`${p.id} holding — connect taxiway`,'w');}
+        } else {
+          if(p.state!=='crashed'){p.state='parked';p.parkTimer=0;served++;score+=50;funds+=150;addLog(`${p.id} parked +$150`,'w');}
+        }
+      }
+    }
+
+    else if(p.state==='holding'){
+      p.holdTimer=(p.holdTimer||0)+1;
+      if(p.holdTimer%60===0){
+        const strip=p._strip||getStrip(p.path[0]?.c||0,p.path[0]?.r||0);
+        if(p.gateCell){
+          const tp=bfsFromStrip(strip,p.gateCell.c,p.gateCell.r);
+          if(tp){p.path=tp;p.pathIdx=0;p.state='taxi_in';p.speed=1.1;addLog(`${p.id} taxiing to gate`,'g');}
+        }
+        if(p.holdTimer>1800)crashPlane(p,'held too long on runway');
+      }
+    }
+
+    else if(p.state==='taxi_in'){
+      
+      if(p.pathIdx<p.path.length){
+        const{c,r}=p.path[p.pathIdx];
+        const{wx,wy}=cc(c,r);
+        if(moveTo(p,wx,wy,p.speed,0.10))p.pathIdx++;
+      } else {
+        if(p.state!=='crashed'){
+          p.state='parked';p.parkTimer=0;
+          served++;score+=200;funds+=500;
+          addLog(`${p.id} at gate ✓ +$500 +200pts`,'g');
+        }
+      }
+    }
+
+    else if(p.state==='parked'){
+      p.parkTimer++;
+      // Set departure time once
+      if(!p.departAt) p.departAt=300+Math.floor(Math.random()*150);
+      if(p.parkTimer>=p.departAt && p.parkTimer%90===0){
+        const curC=p.gateCell?p.gateCell.c:(p.path.length?p.path[p.path.length-1].c:0);
+        const curR=p.gateCell?p.gateCell.r:(p.path.length?p.path[p.path.length-1].r:0);
+        const result=findTakeoffRwyBFS(curC,curR);
+        if(!result){
+          if(p.parkTimer%270===0)addLog(`${p.id} waiting for runway`,'w');
+          continue;
+        }
+        p.path=result.path;p.pathIdx=0;p.state='taxi_out';p.speed=1.1;
+        p._departStrip=result.strip;
+        addLog(`${p.id} pushing back`,'g');
+      }
+    }
+
+    else if(p.state==='taxi_out'){
+      if(p.pathIdx<p.path.length){
+        const{c,r}=p.path[p.pathIdx];
+        const{wx,wy}=cc(c,r);
+        if(moveTo(p,wx,wy,p.speed,0.10))p.pathIdx++;
+      } else {
+        const entryCell=p.path[p.path.length-1];
+        const strip=getStrip(entryCell.c,entryCell.r);
+        if(strip.length<MIN_RWY){
+          crashPlane(p,`runway only ${strip.length} blocks (need ${MIN_RWY})`);
+        } else {
+          if(!runwayClear(strip,p)){if(!p._hs)p._hs=0;p._hs++;continue;}
+          p._hs=0;
+          // Order from entryCell → far end so plane rolls straight off
+          const entryIsFirst=(strip[0].c===entryCell.c&&strip[0].r===entryCell.r);
+          const ordered=entryIsFirst?strip.slice():strip.slice().reverse();
+          p.path=ordered.map(s=>({c:s.c,r:s.r}));
+          p.pathIdx=0;p.state='takeoff';p.speed=1.5;
+          addLog(`${p.id} rolling for takeoff`,'g');
+        }
+      }
+    }
+
+    else if(p.state==='takeoff'){
+      
+      p.speed=Math.min(p.speed+0.05,5);
+      if(p.pathIdx<p.path.length){
+        const{c,r}=p.path[p.pathIdx];
+        const{wx,wy}=cc(c,r);
+        if(moveTo(p,wx,wy,p.speed,0.15))p.pathIdx++;
+      } else {
+        p.state='gone';
+        p.tx=p.x+Math.cos(p.angle)*2500;
+        p.ty=p.y+Math.sin(p.angle)*2500;
+        p.speed=5;
+        addLog(`${p.id} airborne — departed`,'g');
+      }
+    }
+  }
+
+  for(let i=sparks.length-1;i>=0;i--){
+    const s=sparks[i];
+    s.x+=s.vx;s.y+=s.vy;s.life-=0.024;
+    if(s.life<=0)sparks.splice(i,1);
+  }
+}
+
+
+function updateWindsocks(){
+  const socks=getCells('windsock');
+  // Clean up removed socks
+  for(const k of windsockAngles.keys()){
+    if(!grid[k])windsockAngles.delete(k);
+  }
+  for(const{c,r}of socks){
+    const k=K(c,r);
+    const wcx=(c+.5)*CELL,wcy=(r+.5)*CELL;
+    const R2=(CELL*4)*(CELL*4);
+    let targetAng=windToAngle();
+    let closest=R2;
+    for(const p of planes){
+      if(p.state==='crashed'||p.state==='parked')continue;
+      const dx=p.x-wcx,dy=p.y-wcy,d2=dx*dx+dy*dy;
+      if(d2<closest){closest=d2;targetAng=p.angle;}
+    }
+    // Init if new
+    if(!windsockAngles.has(k))windsockAngles.set(k,targetAng);
+    // Lerp current angle toward target
+    const cur=windsockAngles.get(k);
+    let diff=targetAng-cur;
+    while(diff>Math.PI)diff-=Math.PI*2;
+    while(diff<-Math.PI)diff+=Math.PI*2;
+    const speed=closest<R2?0.04:0.008; // faster when plane nearby
+    windsockAngles.set(k,cur+diff*speed);
+  }
+}
+function autoSpawn(){
+  autoTimer++;
+  if(autoTimer%30!==0)return; // only check every 30 frames
+  if(!findLandingRwy())return;
+  const interval=Math.max(5,Math.floor((520-getCells('runway').length*10)/30));
+  if(autoTimer/30>=interval&&planes.length<10){autoTimer=0;doSpawn();}
+}
+
+// ── Input ─────────────────────────────────────────────────
+function s2c(sx,sy){
+  const rect=canvas.getBoundingClientRect();
+  return{c:Math.floor(((sx-rect.left)/zoom+vpX)/CELL),r:Math.floor(((sy-rect.top)/zoom+vpY)/CELL)};
+}
+canvas.addEventListener('mousedown',e=>{
+  if(e.button===1||e.button===2){isDragging=true;dragStart={x:e.clientX,y:e.clientY,vpX,vpY};e.preventDefault();return;}
+  if(e.button===0){isPainting=true;const{c,r}=s2c(e.clientX,e.clientY);placeCell(c,r,currentTool);}
+});
+canvas.addEventListener('mousemove',e=>{
+  if(isDragging&&dragStart){
+    vpX=Math.max(0,Math.min(dragStart.vpX-(e.clientX-dragStart.x)/zoom,COLS*CELL-canvas.width/zoom));
+    vpY=Math.max(0,Math.min(dragStart.vpY-(e.clientY-dragStart.y)/zoom,ROWS*CELL-canvas.height/zoom));
+  }
+  if(isPainting){const{c,r}=s2c(e.clientX,e.clientY);placeCell(c,r,currentTool);}
+  const{c,r}=s2c(e.clientX,e.clientY);
+  const strip=isRwy(c,r)?getStrip(c,r):null;
+  const ri=strip?` [${strip.length}/${MIN_RWY} blk${strip.length>=MIN_RWY?' ✓':' ⚠'}]`:'';
+  document.getElementById('tip').textContent=currentTool==='erase'
+    ?`[${c},${r}] ${cellAt(c,r)?'Erase: '+TOOLS[cellAt(c,r).type]?.label:'empty'}`
+    :`[${c},${r}] ${TOOLS[currentTool].label} $${TOOLS[currentTool].cost}${ri}`;
+});
+canvas.addEventListener('mouseup',()=>{isDragging=false;dragStart=null;isPainting=false;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const f=e.deltaY<0?1.1:0.9;
+  const rect=canvas.getBoundingClientRect();
+  const wx=(e.clientX-rect.left)/zoom+vpX,wy=(e.clientY-rect.top)/zoom+vpY;
+  zoom=Math.max(.25,Math.min(3,zoom*f));
+  vpX=wx-(e.clientX-rect.left)/zoom;vpY=wy-(e.clientY-rect.top)/zoom;
+},{passive:false});
+window.addEventListener('keydown',e=>{
+  const m={'1':'runway_h','2':'runway_v','3':'taxiway','4':'terminal','5':'gate','6':'tower','7':'hangar','8':'fuel','9':'windsock','0':'erase','e':'erase','E':'erase'};
+  if(m[e.key])sel(m[e.key]);
+});
+function resize(){canvas.width=wrap.clientWidth;canvas.height=wrap.clientHeight;}
+window.addEventListener('resize',resize);resize();
+
+// ── Render ────────────────────────────────────────────────
+function drawGrid(){
+  const sc=Math.floor(vpX/CELL),ec=Math.ceil((vpX+canvas.width/zoom)/CELL);
+  const sr=Math.floor(vpY/CELL),er=Math.ceil((vpY+canvas.height/zoom)/CELL);
+  ctx.strokeStyle='rgba(255,255,255,0.033)';ctx.lineWidth=.5;
+  for(let c=sc;c<=ec;c++){ctx.beginPath();ctx.moveTo(c*CELL-vpX,0);ctx.lineTo(c*CELL-vpX,canvas.height/zoom);ctx.stroke();}
+  for(let r=sr;r<=er;r++){ctx.beginPath();ctx.moveTo(0,r*CELL-vpY);ctx.lineTo(canvas.width/zoom,r*CELL-vpY);ctx.stroke();}
+}
+
+function drawCells(){
+  const sc=Math.floor(vpX/CELL),ec=Math.ceil((vpX+canvas.width/zoom)/CELL);
+  const sr=Math.floor(vpY/CELL),er=Math.ceil((vpY+canvas.height/zoom)/CELL);
+  for(let c=sc;c<=ec;c++){
+    for(let r=sr;r<=er;r++){
+      const cell=cellAt(c,r);if(!cell)continue;
+      const T=TOOLS[cell.type];if(!T?.color)continue;
+      const x=c*CELL-vpX,y=r*CELL-vpY,S=CELL-1;
+      ctx.fillStyle=T.color;ctx.fillRect(x+.5,y+.5,S,S);
+
+      if(cell.type==='runway_h'){
+        ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x+2,y+S/2-1,S-4,2);
+        ctx.fillStyle='#fff';ctx.fillRect(x,y+3,5,S-6);ctx.fillRect(x+S-5,y+3,5,S-6);
+        for(let d=8;d<S-8;d+=8){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x+d,y+4,3,4);ctx.fillRect(x+d,y+S-8,3,4);}
+        const strip=getStrip(c,r);
+        ctx.fillStyle=strip.length>=MIN_RWY?'#0f8':'#f80';
+        ctx.beginPath();ctx.arc(x+S/2,y+S/2,3.5,0,Math.PI*2);ctx.fill();
+      } else if(cell.type==='runway_v'){
+        ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(x+S/2-1,y+2,2,S-4);
+        ctx.fillStyle='#fff';ctx.fillRect(x+3,y,S-6,5);ctx.fillRect(x+3,y+S-5,S-6,5);
+        for(let d=8;d<S-8;d+=8){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x+4,y+d,4,3);ctx.fillRect(x+S-8,y+d,4,3);}
+        const strip=getStrip(c,r);
+        ctx.fillStyle=strip.length>=MIN_RWY?'#0f8':'#f80';
+        ctx.beginPath();ctx.arc(x+S/2,y+S/2,3.5,0,Math.PI*2);ctx.fill();
+      } else if(cell.type==='taxiway'){
+        ctx.strokeStyle='#f8c800';ctx.lineWidth=1.5;
+        ctx.strokeRect(x+3,y+3,S-6,S-6);
+        ctx.beginPath();ctx.moveTo(x+S/2,y+4);ctx.lineTo(x+S/2,y+S-4);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(x+4,y+S/2);ctx.lineTo(x+S-4,y+S/2);ctx.stroke();
+      } else if(cell.type==='terminal'){
+        ctx.fillStyle='#a08040';ctx.fillRect(x+2,y+2,S-4,5);ctx.fillRect(x+2,y+S-7,S-4,5);
+        ctx.fillStyle='rgba(135,200,255,.55)';
+        for(let w=5;w<S-5;w+=9)ctx.fillRect(x+w,y+7,6,S-14);
+      } else if(cell.type==='gate'){
+        ctx.fillStyle='#8a6800';ctx.fillRect(x+S/2-2,y+2,4,S-4);ctx.fillRect(x+2,y+S/2-2,S-4,4);
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+S/2,y+S/2,5,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#f8c800';ctx.font='8px Space Mono';ctx.textAlign='center';ctx.fillText('G',x+S/2,y+9);
+      } else if(cell.type==='tower'){
+        ctx.fillStyle='#4488aa';ctx.fillRect(x+S/2-3,y+4,6,S-8);
+        ctx.fillStyle='#bbddff';ctx.fillRect(x+4,y+4,S-8,12);
+        if(Math.floor(Date.now()/500)%2){ctx.fillStyle='#ff2020';ctx.beginPath();ctx.arc(x+S/2,y+4,3,0,Math.PI*2);ctx.fill();}
+      } else if(cell.type==='hangar'){
+        ctx.fillStyle='#556677';ctx.fillRect(x+2,y+9,S-4,S-11);
+        ctx.beginPath();ctx.ellipse(x+S/2,y+9,(S-4)/2,9,0,0,Math.PI*2);ctx.fillStyle='#668899';ctx.fill();
+        ctx.fillStyle='#334455';ctx.fillRect(x+S/2-7,y+11,14,S-13);
+      } else if(cell.type==='windsock'){
+        const wcx=(c+.5)*CELL, wcy=(r+.5)*CELL;
+        const R2=(CELL*4)*(CELL*4);
+        let planeNear=false;
+        for(const p of planes){
+          if(p.state==='crashed'||p.state==='parked')continue;
+          const ddx=p.x-wcx,ddy=p.y-wcy;
+          if(ddx*ddx+ddy*ddy<R2){planeNear=true;break;}
+        }
+        const sockAng=windsockAngles.get(K(c,r))??windToAngle();
+        // Base/pad
+        ctx.fillStyle='#3a4a3a';
+        ctx.fillRect(x+2,y+2,S-4,S-4);
+        // Pole
+        ctx.fillStyle='#ddd';
+        ctx.fillRect(x+S/2-1,y+3,2,S-6);
+        // Sock
+        const sockLen=13,sockWide=6;
+        ctx.save();
+        ctx.translate(x+S/2,y+6);
+        ctx.rotate(sockAng);
+        const cols=['#ff8800','#ffffff','#ff8800','#ffffff'];
+        for(let si=0;si<4;si++){
+          const x0=si*sockLen/4,x1=(si+1)*sockLen/4;
+          const h0=sockWide*(1-si/4)/2,h1=sockWide*(1-(si+1)/4)/2;
+          ctx.fillStyle=cols[si];
+          ctx.globalAlpha=planeNear?1:0.55;
+          ctx.beginPath();
+          ctx.moveTo(x0,-h0);ctx.lineTo(x1,-h1);
+          ctx.lineTo(x1,h1);ctx.lineTo(x0,h0);
+          ctx.closePath();ctx.fill();
+        }
+        ctx.globalAlpha=1;
+        ctx.restore();
+        ctx.fillStyle=planeNear?'#ffff00':'#aaddff';
+        ctx.font=`bold ${Math.max(5,Math.floor(7*zoom))}px Space Mono`;
+        ctx.textAlign='center';
+        ctx.fillText(planeNear?'↑':'W',x+S/2,y+S-3);
+      } else if(cell.type==='fuel'){
+        ctx.fillStyle='#aa2200';ctx.beginPath();ctx.arc(x+S/2,y+S/2,9,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText('⛽',x+S/2,y+S/2+4);
+      }
+      ctx.strokeStyle=T.border||'rgba(255,255,255,.08)';ctx.lineWidth=1;
+      ctx.strokeRect(x+.5,y+.5,S,S);
+    }
+  }
+}
+
+function drawPath(p){
+  if(!p.path||p.pathIdx>=p.path.length)return;
+  ctx.strokeStyle=p.state==='taxi_out'?'rgba(255,140,0,.3)':'rgba(0,220,255,.25)';
+  ctx.lineWidth=2;ctx.setLineDash([4,5]);
+  ctx.beginPath();
+  for(let i=p.pathIdx;i<p.path.length;i++){
+    const{c,r}=p.path[i];
+    const wx=c*CELL+CELL/2-vpX,wy=r*CELL+CELL/2-vpY;
+    i===p.pathIdx?ctx.moveTo(wx,wy):ctx.lineTo(wx,wy);
+  }
+  ctx.stroke();ctx.setLineDash([]);
+}
+
+function drawPlane(p){
+  const sx=p.x-vpX,sy=p.y-vpY;
+  if(sx<-60||sx>canvas.width/zoom+60||sy<-60||sy>canvas.height/zoom+60)return;
+  const air=p.state==='approaching'||p.state==='gone'||p.state==='takeoff';
+  const sc=air?1.3:0.85;
+  const crashed=p.state==='crashed';
+  ctx.save();
+  ctx.translate(sx,sy);
+  // angle from moveTo = atan2(dy,dx) = direction of travel
+  // We want nose (+x in local) to point in direction of travel → rotate by angle
+  ctx.rotate(p.angle);
+  if(crashed)ctx.globalAlpha=p.flameAlpha;
+
+  // All drawn with nose pointing in +x direction (right = forward)
+  const B=13*sc; // half-body length
+  const BW=4*sc; // body half-width
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,.22)';
+  ctx.beginPath();ctx.ellipse(0,2,B,BW*1.1,0,0,Math.PI*2);ctx.fill();
+
+  // Body — centered, nose at +B
+  ctx.fillStyle=crashed?'#ff4400':p.color;
+  ctx.beginPath();ctx.ellipse(0,0,B,BW,0,0,Math.PI*2);ctx.fill();
+
+  // Wings sweep back from ~center, trailing edge behind center
+  ctx.fillStyle=crashed?'#ff5500':p.color;
+  // Upper wing
+  ctx.beginPath();
+  ctx.moveTo(2*sc,0);
+  ctx.lineTo(-2*sc,-11*sc);
+  ctx.lineTo(-5*sc,-11*sc);
+  ctx.lineTo(-1*sc,0);
+  ctx.closePath();ctx.fill();
+  // Lower wing
+  ctx.beginPath();
+  ctx.moveTo(2*sc,0);
+  ctx.lineTo(-2*sc,11*sc);
+  ctx.lineTo(-5*sc,11*sc);
+  ctx.lineTo(-1*sc,0);
+  ctx.closePath();ctx.fill();
+
+  // Tail fin — at the back
+  ctx.fillStyle=crashed?'#ff2200':p.color;
+  ctx.beginPath();
+  ctx.moveTo(-B,0);
+  ctx.lineTo(-B+4*sc,-5*sc);
+  ctx.lineTo(-B+7*sc,0);
+  ctx.closePath();ctx.fill();
+
+  // Nose cap
+  ctx.fillStyle=crashed?'#ff8800':'#eee';
+  ctx.beginPath();ctx.ellipse(B,0,3*sc,2.5*sc,0,0,Math.PI*2);ctx.fill();
+
+  // Windows (on body, behind nose)
+  if(!crashed&&zoom>.55){
+    ctx.fillStyle='rgba(180,230,255,.75)';
+    for(let w=-6;w<=4;w+=3){
+      ctx.beginPath();ctx.ellipse(w*sc,0,1.1*sc,sc,0,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  // Crash flames
+  if(crashed){
+    for(let f=0;f<6;f++){
+      const fa=f*Math.PI*2/6+Date.now()*.012;
+      ctx.fillStyle=Math.random()<.5?'#ff4400':'#ffcc00';
+      ctx.globalAlpha=p.flameAlpha*Math.random()*.85;
+      ctx.beginPath();ctx.arc(Math.cos(fa)*6,Math.sin(fa)*6,3+Math.random()*5,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Label above plane (screen space, not rotated)
+  if(zoom>.42){
+    ctx.fillStyle=crashed?'#f44':p.color;
+    ctx.font=`bold ${Math.max(7,8*zoom)}px Space Mono,monospace`;
+    ctx.textAlign='center';
+    ctx.globalAlpha=crashed?p.flameAlpha:1;
+    ctx.fillText(p.id,sx,sy-18*sc);
+    if(crashed)ctx.fillText('💥',sx,sy-30*sc);
+    ctx.globalAlpha=1;
+  }
+}
+
+// ── Collision detection ───────────────────────────────────
+function checkCollisions(){
+  for(let i=0;i<planes.length;i++){
+    const a=planes[i];
+    if(a.state==='crashed'||a.state==='gone'||a.state==='parked'||a.collided)continue;
+    const aAir=a.state==='approaching';
+    for(let j=i+1;j<planes.length;j++){
+      const b=planes[j];
+      if(b.state==='crashed'||b.state==='gone'||b.state==='parked'||b.collided)continue;
+      const bAir=b.state==='approaching';
+      if(aAir!==bAir)continue; // never mix air and ground
+      const dx=a.x-b.x,dy=a.y-b.y;
+      if(dx*dx+dy*dy<400){
+        a.collided=true;b.collided=true;
+        crashPlane(a,'collision with '+b.id);
+        crashPlane(b,'collision with '+a.id);
+        score+=500;funds+=2000;
+        addLog(`💥 CRASH BONUS +$2000 +500pts`,'g');
+      }
+    }
+  }
+}
+
+function drawSparks(){
+  for(const s of sparks){
+    ctx.save();ctx.globalAlpha=s.life;
+    ctx.fillStyle=s.col;
+    ctx.beginPath();ctx.arc(s.x-vpX,s.y-vpY,4*s.life,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawWindIndicator(){
+  const cx=canvas.width-54,cy=54,r=28;
+  // Background circle
+  ctx.fillStyle='rgba(22,33,62,0.85)';
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#0f3460';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  // Cardinal labels
+  ctx.fillStyle='#446';ctx.font='7px Space Mono';ctx.textAlign='center';
+  ctx.fillText('N',cx,cy-r+9);ctx.fillText('S',cx,cy+r-2);
+  ctx.fillText('E',cx+r-3,cy+3);ctx.fillText('W',cx-r+3,cy+3);
+  // Wind arrow (points in direction wind is blowing TO)
+  const ang=windToAngle();
+  const len=r-8;
+  const ex=cx+Math.cos(ang)*len, ey=cy+Math.sin(ang)*len;
+  const sx=cx-Math.cos(ang)*8, sy=cy-Math.sin(ang)*8;
+  // Arrow shaft
+  const str=Math.min(1,windSpeed/30);
+  ctx.strokeStyle=`hsl(${200-str*150},90%,60%)`;
+  ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+  // Arrowhead
+  const hw=5,hl=8;
+  const perpX=-Math.sin(ang),perpY=Math.cos(ang);
+  ctx.fillStyle=`hsl(${200-str*150},90%,60%)`;
+  ctx.beginPath();
+  ctx.moveTo(ex,ey);
+  ctx.lineTo(ex-Math.cos(ang)*hl+perpX*hw,ey-Math.sin(ang)*hl+perpY*hw);
+  ctx.lineTo(ex-Math.cos(ang)*hl-perpX*hw,ey-Math.sin(ang)*hl-perpY*hw);
+  ctx.closePath();ctx.fill();
+  // Label
+  ctx.fillStyle='#0af';ctx.font='bold 8px Space Mono';ctx.textAlign='center';
+  ctx.fillText(`${windDir}`,cx,cy+3);
+  ctx.fillStyle='#778';ctx.font='7px Space Mono';
+  ctx.fillText(`${windSpeed}kt`,cx,cy+12);
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#2d5438';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.save();ctx.scale(zoom,zoom);
+  drawGrid();drawCells();
+  for(const p of planes)if(p.state==='taxi_in'||p.state==='taxi_out'||p.state==='landing'||p.state==='holding')drawPath(p);
+  for(const p of planes)drawPlane(p);
+  drawSparks();
+  ctx.restore();
+  drawWindIndicator();
+}
+
+let panDX=0,panDY=0,statFrame=0;
+function startPan(dx,dy){panDX=dx;panDY=dy;}
+function stopPan(){panDX=0;panDY=0;}
+function applyPan(){
+  if(!panDX&&!panDY)return;
+  const spd=6/zoom;
+  vpX=Math.max(0,Math.min(vpX+panDX*spd,COLS*CELL-canvas.width/zoom));
+  vpY=Math.max(0,Math.min(vpY+panDY*spd,ROWS*CELL-canvas.height/zoom));
+}
+function updateStats(){
+  statFrame++;
+  document.getElementById('s-funds').textContent='$'+funds.toLocaleString();
+  document.getElementById('s-score').textContent=score.toLocaleString();
+  document.getElementById('s-planes').textContent=planes.length;
+  if(statFrame%10!==0)return; // heavy DOM only every 10 frames
+  document.getElementById('s-served').textContent=served;
+  const cnt={runway:0,taxiway:0,terminal:0,gate:0,tower:0,hangar:0,fuel:0};
+  for(const c of Object.values(grid)){
+    if(c.type==='runway_h'||c.type==='runway_v')cnt.runway++;
+    else if(cnt[c.type]!==undefined)cnt[c.type]++;
+  }
+  document.getElementById('i-rwy').textContent=cnt.runway;
+  document.getElementById('i-taxi').textContent=cnt.taxiway;
+  document.getElementById('i-term').textContent=cnt.terminal;
+  document.getElementById('i-gate').textContent=cnt.gate;
+  document.getElementById('i-twr').textContent=cnt.tower;
+  document.getElementById('i-hang').textContent=cnt.hangar;
+  document.getElementById('i-fuel').textContent=cnt.fuel;
+  document.getElementById('flist').innerHTML=planes.length===0?'<em>No flights</em>':planes.map(p=>`<div class="fi"><span class="fid">${p.id}</span><span class="fst ${p.state}">${p.state.replace('_',' ').toUpperCase()}</span></div>`).join('');
+}
+
+function addLog(msg,cls=''){
+  const log=document.getElementById('log');
+  const d=document.createElement('div');d.className='le'+(cls?' '+cls:'');d.textContent=msg;
+  log.insertBefore(d,log.firstChild);
+  while(log.children.length>22)log.removeChild(log.lastChild);
+}
+
+function doClear(){
+  if(!confirm('Clear the whole airport?'))return;
+  for(const k in grid)delete grid[k];
+  addLog('Airport cleared','w');
+}
+
+// ── Demo layout ───────────────────────────────────────────
+(function(){
+  // Main runway: cols 8-22, row 15 (15 blocks ✓)
+  for(let c=8;c<23;c++)grid[K(c,15)]={type:'runway_h'};
+  // Parallel taxiway row 18
+  for(let c=7;c<24;c++)grid[K(c,18)]={type:'taxiway'};
+  // Vertical connector taxiways at col 7 and col 23 (rows 16-18, NOT overwriting runway at row 15)
+  for(let r=16;r<=18;r++){grid[K(7,r)]={type:'taxiway'};grid[K(23,r)]={type:'taxiway'};}
+  // Gate row 19 connector taxiways
+  for(let c=7;c<24;c++)grid[K(c,19)]={type:'taxiway'};
+  // Gates at row 19 (directly on taxiway row)
+  for(let c=9;c<=22;c+=3)grid[K(c,19)]={type:'gate'};
+  // Terminal behind gates
+  for(let c=8;c<23;c++)grid[K(c,21)]={type:'terminal'};
+  // Tower and fuel
+  grid[K(6,14)]={type:'tower'};
+  grid[K(24,17)]={type:'fuel'};
+  funds=50000-(500*15+100*32+300*5+1000*15+800+400);
+  addLog('Demo ready — planes land, taxi, park at gates','g');
+  addLog('🟢 = valid runway (≥5 blocks), 🟠 = too short','g');
+})();
+vpX=3*CELL;vpY=8*CELL;
+
+function loop(){applyPan();checkCollisions();updatePlanes();updateWind();updateWindsocks();autoSpawn();draw();updateStats();requestAnimationFrame(loop);}
+loop();
+// Init wind display
+document.getElementById('s-wind').textContent=`${windDir} ${windSpeed}kt`;
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Ollama AI Chat</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #080812;
+  color: #fff;
+  font-family: Consolas, monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  padding: 18px;
+  text-align: center;
+  color: #00ffff;
+  border-bottom: 1px solid #252545;
+  font-size: 21px;
+}
+
+#status {
+  color: #00ff99;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.message {
+  padding: 13px 16px;
+  border-radius: 12px;
+  max-width: 80%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.user {
+  align-self: flex-end;
+  background: #153c55;
+  border: 1px solid #00ffff;
+}
+
+.bot {
+  align-self: flex-start;
+  background: #19192b;
+  border: 1px solid #a000ff;
+}
+
+footer {
+  display: flex;
+  gap: 10px;
+  padding: 15px;
+  border-top: 1px solid #252545;
+}
+
+textarea {
+  flex: 1;
+  resize: none;
+  min-height: 48px;
+  max-height: 140px;
+  padding: 14px;
+  background: #151525;
+  color: white;
+  border: 1px solid #00ffff;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+button {
+  background: #00cccc;
+  color: #000;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  OLLAMA AI CHAT
+  <div id="status">● LOCAL AI</div>
+</header>
+
+<main id="chat">
+  <div class="message bot">
+    Hello! I'm your local Ollama AI assistant.
+  </div>
+</main>
+
+<footer>
+  <textarea
+    id="input"
+    placeholder="Message Ollama..."
+  ></textarea>
+  <!-- Hidden file input for uploading multiple files -->
+  <input type="file" id="fileInput" multiple style="display:none;">
+  <!-- Button to trigger file selection -->
+  <button id="uploadBtn">UPLOAD FILES</button>
+
+  <button id="send" onclick="sendMessage()">
+    SEND
+  </button>
+</footer>
+
+<script>
+const chat = document.getElementById('chat')
+const input = document.getElementById('input')
+const send = document.getElementById('send')
+const status = document.getElementById('status')
+
+const messages = []
+
+function addMessage(text, type) {
+  const div = document.createElement('div')
+
+  div.className = 'message ' + type
+  div.textContent = text
+
+  chat.appendChild(div)
+  chat.scrollTop = chat.scrollHeight
+
+  return div
+}
+
+async function sendMessage() {
+  const text = input.value.trim()
+
+  if (!text || send.disabled) return
+
+  messages.push({
+    role: 'user',
+    content: text
+  })
+
+  addMessage(text, 'user')
+
+  input.value = ''
+  send.disabled = true
+  status.textContent = '● THINKING...'
+
+  const loading = addMessage('Thinking...', 'bot')
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify({
+        messages: messages
+      })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Request failed')
+    }
+
+    loading.textContent = data.message
+
+    messages.push({
+      role: 'assistant',
+      content: data.message
+    })
+
+    status.textContent = '● LOCAL AI ONLINE'
+
+  } catch (error) {
+    loading.textContent = 'Error: ' + error.message
+    status.textContent = '● CONNECTION ERROR'
+  }
+
+  send.disabled = false
+  input.focus()
+  chat.scrollTop = chat.scrollHeight
+}
+
+input.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault()
+    sendMessage()
+  }
+})
+  // File upload logic
+  const fileInput = document.getElementById('fileInput')
+  const uploadBtn = document.getElementById('uploadBtn')
+
+  uploadBtn.addEventListener('click', () => {
+    fileInput.click()
+  })
+
+  fileInput.addEventListener('change', async () => {
+    const files = fileInput.files
+    if (!files.length) return
+    const formData = new FormData()
+    for (let i = 0; i < files.length; i++) {
+      formData.append('files', files[i])
+    }
+    try {
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        alert(data.error || 'Upload failed')
+        return
+      }
+      data.files.forEach(f => {
+        // Display uploaded file names in the chat as user messages
+        const msg = addMessage(`Uploaded: ${f.storedName}`, 'user')
+        // Add a link to the file
+        const link = document.createElement('a')
+        link.href = `/uploads/${f.storedName}`
+        link.textContent = ' (view)'
+        link.target = '_blank'
+        msg.appendChild(link)
+      })
+      // Reset file input for next use
+      fileInput.value = ''
+    } catch (err) {
+      console.error(err)
+      alert('Error uploading files')
+    }
+  })
+</script>
+
+</body>
+</html>
